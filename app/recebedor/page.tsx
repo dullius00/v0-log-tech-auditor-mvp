@@ -25,9 +25,14 @@ export default function RecebedorHome() {
         <Truck className="h-8 w-8" />
         <h1 className="text-2xl font-bold">LogTech Auditor</h1>
       </header>
-      <p className="text-center text-muted-foreground mb-6">
-        Sistema de Validação de Entregas
+      <p className="text-center text-muted-foreground mb-2">
+        Sistema de Validacao de Entregas
       </p>
+      {usuario?.nome && (
+        <p className="text-center text-sm font-medium mb-4">
+          Bem-vindo, {usuario.nome}
+        </p>
+      )}
 
       {/* Content */}
       <div className="flex-1 px-4 pb-4">
