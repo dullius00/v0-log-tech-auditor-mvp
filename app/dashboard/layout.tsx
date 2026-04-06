@@ -19,6 +19,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarInset,
+  SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { useStore } from "@/lib/store"
 
@@ -81,6 +82,14 @@ export default function DashboardLayout({
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
+        {/* Mobile Header with Sidebar Trigger */}
+        <header className="flex h-14 items-center gap-4 border-b bg-background px-4 lg:hidden">
+          <SidebarTrigger />
+          <div className="flex items-center gap-2">
+            <Truck className="h-5 w-5" />
+            <span className="font-semibold">LogTech Auditor</span>
+          </div>
+        </header>
         <main className="flex-1 overflow-auto p-6">{children}</main>
       </SidebarInset>
     </SidebarProvider>
