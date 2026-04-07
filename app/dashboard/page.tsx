@@ -102,7 +102,8 @@ export default function Dashboard() {
     if (!f.recebidoEm) return false
     const hoje = new Date().toDateString()
     const recebido = new Date(f.recebidoEm).toDateString()
-    return hoje === recebido
+    // Mostrar fretes processados hoje (validados ou rejeitados)
+    return hoje === recebido && (f.status === "pagamento_pendente" || f.status === "pago" || f.status === "rejeitado")
   }).length
 
   const gerarDadosAleatorios = () => {
@@ -221,7 +222,7 @@ export default function Dashboard() {
           if (!f.recebidoEm) return false
           const hoje = new Date().toDateString()
           const recebido = new Date(f.recebidoEm).toDateString()
-          return hoje === recebido
+          return hoje === recebido && (f.status === "pagamento_pendente" || f.status === "pago" || f.status === "rejeitado")
         })
       default:
         return []
