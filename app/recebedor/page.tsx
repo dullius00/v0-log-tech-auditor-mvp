@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { useRouter } from "next/navigation"
 import {
   Search,
   Truck,
@@ -9,6 +8,7 @@ import {
   CheckCircle,
   XCircle,
   AlertTriangle,
+  ArrowLeft,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -37,14 +37,11 @@ import { useStore } from "@/lib/store"
 import { formatarValor, formatarData, gerarIdUnico } from "@/lib/data-generators"
 import type { Frete, TipoErro } from "@/lib/types"
 
-type Step =
+type ViewState =
   | "search"
   | "warning-duplicates"
   | "select-frete"
   | "details"
-  | "confirm-validate"
-  | "select-error-type"
-  | "error-details"
   | "success"
 
 const tiposErro = [
@@ -54,40 +51,48 @@ const tiposErro = [
 ]
 
 export default function RecebedorHome() {
-  const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
   const searchFretesByChave = useStore((state) => state.searchFretesByChave)
   const updateFrete = useStore((state) => state.updateFrete)
   const addLog = useStore((state) => state.addLog)
   const usuario = useStore((state) => state.usuario)
 
-  const [step, setStep] = useState<Step>("search")
+  const [viewState, setViewState] = useState<ViewState>("search")
   const [searchValue, setSearchValue] = useState("")
+  const [hasSearched, setHasSearched] = useState(false)
   const [fretesEncontrados, setFretesEncontrados] = useState<Frete[]>([])
   const [selectedFrete, setSelectedFrete] = useState<Frete | null>(null)
+  const [cameFromList, setCameFromList] = useState(false)
+
+  // Modal states - separados do view state
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false)
+  const [showErrorTypeDialog, setShowErrorTypeDialog] = useState(false)
+  const [showErrorDetailsDialog, setShowErrorDetailsDialog] = useState(false)
+
   const [selectedTipoErro, setSelectedTipoErro] = useState<TipoErro | null>(null)
   const [descricaoErro, setDescricaoErro] = useState("")
 
   // Autofocus no input de busca
   useEffect(() => {
-    if (step === "search" && inputRef.current) {
+    if (viewState === "search" && inputRef.current) {
       inputRef.current.focus()
     }
-  }, [step])
+  }, [viewState])
 
   // Auto redirect after success
   useEffect(() => {
-    if (step === "success") {
+    if (viewState === "success") {
       const timer = setTimeout(() => {
         resetSearch()
       }, 5000)
       return () => clearTimeout(timer)
     }
-  }, [step])
+  }, [viewState])
 
   const handleSearch = () => {
     if (searchValue.length !== 4) return
 
+    setHasSearched(true)
     const fretes = searchFretesByChave(searchValue)
     setFretesEncontrados(fretes)
 
@@ -96,15 +101,25 @@ export default function RecebedorHome() {
       return
     } else if (fretes.length === 1) {
       setSelectedFrete(fretes[0])
-      setStep("details")
+      setCameFromList(false)
+      setViewState("details")
     } else {
-      setStep("warning-duplicates")
+      setViewState("warning-duplicates")
     }
   }
 
   const handleSelectFrete = (frete: Frete) => {
     setSelectedFrete(frete)
-    setStep("details")
+    setCameFromList(true)
+    setViewState("details")
+  }
+
+  const handleOpenConfirmDialog = () => {
+    setShowConfirmDialog(true)
+  }
+
+  const handleOpenErrorTypeDialog = () => {
+    setShowErrorTypeDialog(true)
   }
 
   const handleValidar = () => {
@@ -124,7 +139,14 @@ export default function RecebedorHome() {
       dataHora: new Date().toISOString(),
     })
 
-    setStep("success")
+    setShowConfirmDialog(false)
+    setViewState("success")
+  }
+
+  const handleSelectTipoErro = (tipo: TipoErro) => {
+    setSelectedTipoErro(tipo)
+    setShowErrorTypeDialog(false)
+    setShowErrorDetailsDialog(true)
   }
 
   const handleRejeitar = () => {
@@ -147,20 +169,28 @@ export default function RecebedorHome() {
       detalhes: descricaoErro,
     })
 
+    setShowErrorDetailsDialog(false)
     resetSearch()
   }
 
   const resetSearch = () => {
     setSearchValue("")
+    setHasSearched(false)
     setFretesEncontrados([])
     setSelectedFrete(null)
     setSelectedTipoErro(null)
     setDescricaoErro("")
-    setStep("search")
+    setCameFromList(false)
+    setViewState("search")
+  }
+
+  const handleBackToList = () => {
+    setSelectedFrete(null)
+    setViewState("select-frete")
   }
 
   // Search Screen
-  if (step === "search") {
+  if (viewState === "search") {
     return (
       <div className="flex min-h-[calc(100vh-3.5rem)] flex-col p-4 lg:min-h-screen">
         <h1 className="mb-4 text-xl font-bold lg:text-2xl">Pesquisar Frete</h1>
@@ -180,13 +210,26 @@ export default function RecebedorHome() {
                 maxLength={4}
                 placeholder="Ex: 1234"
                 value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value.replace(/\D/g, ""))}
+                onChange={(e) => {
+                  setSearchValue(e.target.value.replace(/\D/g, ""))
+                  setHasSearched(false)
+                }}
                 className="text-center text-lg tracking-widest"
                 onKeyDown={(e) => {
                   if (e.key === "Enter") handleSearch()
                 }}
               />
             </div>
+
+            {/* Error message - only show after search with no results */}
+            {hasSearched && fretesEncontrados.length === 0 && searchValue.length === 4 && (
+              <div className="flex items-start gap-3 rounded-lg bg-red-50 p-4">
+                <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+                <p className="text-sm font-medium text-red-600">
+                  Frete nao encontrado. Verifique os digitos informados.
+                </p>
+              </div>
+            )}
 
             <Button
               className="h-12 w-full gap-2"
@@ -196,12 +239,6 @@ export default function RecebedorHome() {
               <Search className="h-4 w-4" />
               Pesquisar
             </Button>
-
-            {fretesEncontrados.length === 0 && searchValue.length === 4 && (
-              <p className="text-center text-sm text-muted-foreground">
-                Nenhum frete encontrado com esses digitos.
-              </p>
-            )}
           </CardContent>
         </Card>
       </div>
@@ -209,7 +246,7 @@ export default function RecebedorHome() {
   }
 
   // Warning Duplicates Dialog
-  if (step === "warning-duplicates") {
+  if (viewState === "warning-duplicates") {
     return (
       <div className="flex min-h-[calc(100vh-3.5rem)] flex-col p-4 lg:min-h-screen">
         <h1 className="mb-4 text-xl font-bold lg:text-2xl">Pesquisar Frete</h1>
@@ -234,7 +271,7 @@ export default function RecebedorHome() {
                 </p>
                 <Button
                   className="w-full bg-amber-500 text-white hover:bg-amber-600"
-                  onClick={() => setStep("select-frete")}
+                  onClick={() => setViewState("select-frete")}
                 >
                   Entendi, mostrar fretes
                 </Button>
@@ -253,8 +290,8 @@ export default function RecebedorHome() {
     )
   }
 
-  // Select Frete Screen
-  if (step === "select-frete") {
+  // Select Frete Screen (list of multiple freights)
+  if (viewState === "select-frete") {
     return (
       <div className="flex min-h-[calc(100vh-3.5rem)] flex-col p-4 lg:min-h-screen">
         <h1 className="mb-4 text-xl font-bold lg:text-2xl">Selecionar Frete</h1>
@@ -299,6 +336,7 @@ export default function RecebedorHome() {
             </Card>
           ))}
 
+          {/* Nova Busca button at end of list */}
           <Button variant="outline" className="w-full" onClick={resetSearch}>
             Nova Busca
           </Button>
@@ -308,7 +346,7 @@ export default function RecebedorHome() {
   }
 
   // Details Screen
-  if (step === "details" && selectedFrete) {
+  if (viewState === "details" && selectedFrete) {
     return (
       <div className="flex min-h-[calc(100vh-3.5rem)] flex-col p-4 lg:min-h-screen">
         <h1 className="mb-4 text-xl font-bold lg:text-2xl">Detalhes do Frete</h1>
@@ -359,7 +397,7 @@ export default function RecebedorHome() {
           <div className="space-y-3">
             <Button
               className="h-14 w-full gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
-              onClick={() => setStep("confirm-validate")}
+              onClick={handleOpenConfirmDialog}
             >
               <CheckCircle className="h-5 w-5" />
               Validar Entrega
@@ -368,23 +406,28 @@ export default function RecebedorHome() {
             <Button
               variant="destructive"
               className="h-14 w-full gap-2"
-              onClick={() => setStep("select-error-type")}
+              onClick={handleOpenErrorTypeDialog}
             >
               <XCircle className="h-5 w-5" />
               Rejeitar / Reportar Erro
             </Button>
 
-            <Button variant="outline" className="w-full" onClick={resetSearch}>
-              Nova Busca
-            </Button>
+            {/* Show "Voltar para Lista" if came from list, otherwise "Nova Busca" */}
+            {cameFromList ? (
+              <Button variant="outline" className="w-full gap-2" onClick={handleBackToList}>
+                <ArrowLeft className="h-4 w-4" />
+                Voltar para Lista
+              </Button>
+            ) : (
+              <Button variant="outline" className="w-full" onClick={resetSearch}>
+                Nova Busca
+              </Button>
+            )}
           </div>
         </div>
 
         {/* Confirm Validate Dialog */}
-        <AlertDialog
-          open={step === "confirm-validate"}
-          onOpenChange={(open) => !open && setStep("details")}
-        >
+        <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Confirmar Recebimento</AlertDialogTitle>
@@ -414,10 +457,7 @@ export default function RecebedorHome() {
         </AlertDialog>
 
         {/* Select Error Type Dialog */}
-        <Dialog
-          open={step === "select-error-type"}
-          onOpenChange={(open) => !open && setStep("details")}
-        >
+        <Dialog open={showErrorTypeDialog} onOpenChange={setShowErrorTypeDialog}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Selecionar Tipo de Erro</DialogTitle>
@@ -429,17 +469,14 @@ export default function RecebedorHome() {
                   key={tipo.value}
                   variant="outline"
                   className="w-full justify-start"
-                  onClick={() => {
-                    setSelectedTipoErro(tipo.value)
-                    setStep("error-details")
-                  }}
+                  onClick={() => handleSelectTipoErro(tipo.value)}
                 >
                   {tipo.label}
                 </Button>
               ))}
             </div>
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setStep("details")}>
+              <Button variant="ghost" onClick={() => setShowErrorTypeDialog(false)}>
                 Cancelar
               </Button>
             </DialogFooter>
@@ -447,10 +484,7 @@ export default function RecebedorHome() {
         </Dialog>
 
         {/* Error Details Dialog */}
-        <Dialog
-          open={step === "error-details"}
-          onOpenChange={(open) => !open && setStep("details")}
-        >
+        <Dialog open={showErrorDetailsDialog} onOpenChange={setShowErrorDetailsDialog}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Descrever Problema</DialogTitle>
@@ -470,7 +504,13 @@ export default function RecebedorHome() {
               </div>
             </div>
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setStep("select-error-type")}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setShowErrorDetailsDialog(false)
+                  setShowErrorTypeDialog(true)
+                }}
+              >
                 Voltar
               </Button>
               <Button variant="destructive" onClick={handleRejeitar}>
@@ -484,7 +524,7 @@ export default function RecebedorHome() {
   }
 
   // Success Screen
-  if (step === "success") {
+  if (viewState === "success") {
     return (
       <div className="flex min-h-[calc(100vh-3.5rem)] flex-col items-center justify-center bg-emerald-600 p-4 lg:min-h-screen">
         <div className="text-center text-white">
