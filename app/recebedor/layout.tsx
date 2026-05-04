@@ -21,7 +21,6 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { useStore } from "@/lib/store"
 
 const menuItems = [
   { title: "Pesquisar Frete", icon: Search, href: "/recebedor" },
@@ -36,11 +35,8 @@ export default function RecebedorLayout({
 }) {
   const router = useRouter()
   const pathname = usePathname()
-  const setUsuario = useStore((state) => state.setUsuario)
-  const usuario = useStore((state) => state.usuario)
 
   const handleLogout = () => {
-    setUsuario(null)
     router.push("/")
   }
 
@@ -53,7 +49,7 @@ export default function RecebedorLayout({
             <span className="font-bold">LogTech Auditor</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            {usuario?.nome || "Recebedor"}
+            Recebedor Teste
           </p>
         </SidebarHeader>
         <SidebarContent className="p-2">

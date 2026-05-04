@@ -2,12 +2,11 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Truck, AlertCircle } from "lucide-react"
+import { Truck, Beaker } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useStore } from "@/lib/store"
 
 type Step = "welcome" | "select-profile" | "login-rh" | "login-recebedor"
@@ -15,42 +14,28 @@ type Step = "welcome" | "select-profile" | "login-rh" | "login-recebedor"
 export default function Home() {
   const router = useRouter()
   const setUsuario = useStore((state) => state.setUsuario)
-  const funcionarios = useStore((state) => state.funcionarios)
   const [step, setStep] = useState<Step>("welcome")
   const [email, setEmail] = useState("")
   const [senha, setSenha] = useState("")
   const [cpf, setCpf] = useState("")
-  const [erro, setErro] = useState("")
 
-  const handleLoginRH = () => {
-    // Login RH aceita qualquer credencial (conforme requisito)
+  // Atalhos de prototipacao - entram direto sem validacao
+  const handleEntrarRecebedor = () => {
+    setUsuario({
+      tipo: "recebedor",
+      nome: "Recebedor Teste",
+      cpf: "12345678901",
+    })
+    router.push("/recebedor")
+  }
+
+  const handleEntrarAdmin = () => {
     setUsuario({
       tipo: "rh",
       nome: "Administrador",
-      email: email,
+      email: "admin@logtech.com",
     })
     router.push("/dashboard")
-  }
-
-  const handleLoginRecebedor = () => {
-    // Normalizar CPF (remover formatação)
-    const cpfNormalizado = cpf.replace(/\D/g, "")
-    
-    // Buscar funcionário cadastrado
-    const funcionario = funcionarios.find(
-      (f) => f.cpf === cpfNormalizado && f.senha === senha
-    )
-
-    if (funcionario) {
-      setUsuario({
-        tipo: "recebedor",
-        nome: `${funcionario.nome} ${funcionario.sobrenome}`,
-        cpf: funcionario.cpf,
-      })
-      router.push("/recebedor")
-    } else {
-      setErro("CPF ou senha incorretos. Verifique com o RH se seu cadastro está ativo.")
-    }
   }
 
   if (step === "welcome") {
@@ -69,6 +54,34 @@ export default function Home() {
           >
             Login
           </Button>
+
+          {/* Atalhos de Prototipacao */}
+          <Card className="mt-8 w-full max-w-sm border-dashed border-amber-400 bg-amber-50/50">
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2">
+                <Beaker className="h-4 w-4 text-amber-600" />
+                <CardTitle className="text-sm font-medium text-amber-700">
+                  Atalhos de Prototipacao
+                </CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Button
+                variant="outline"
+                className="w-full border-amber-300 hover:bg-amber-100"
+                onClick={handleEntrarRecebedor}
+              >
+                Entrar como Recebedor
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full border-amber-300 hover:bg-amber-100"
+                onClick={handleEntrarAdmin}
+              >
+                Entrar como Admin
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </main>
     )
@@ -87,10 +100,7 @@ export default function Home() {
           <div className="flex flex-col gap-4 sm:flex-row">
             <Card
               className="w-64 cursor-pointer transition-all hover:border-primary hover:shadow-md"
-              onClick={() => {
-                setErro("")
-                setStep("login-rh")
-              }}
+              onClick={() => setStep("login-rh")}
             >
               <CardHeader className="text-center">
                 <CardTitle className="text-lg">RH / Administrativo</CardTitle>
@@ -102,10 +112,7 @@ export default function Home() {
 
             <Card
               className="w-64 cursor-pointer transition-all hover:border-primary hover:shadow-md"
-              onClick={() => {
-                setErro("")
-                setStep("login-recebedor")
-              }}
+              onClick={() => setStep("login-recebedor")}
             >
               <CardHeader className="text-center">
                 <CardTitle className="text-lg">Recebedor</CardTitle>
@@ -123,6 +130,34 @@ export default function Home() {
           >
             Voltar
           </Button>
+
+          {/* Atalhos de Prototipacao */}
+          <Card className="mt-4 w-full max-w-sm border-dashed border-amber-400 bg-amber-50/50">
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2">
+                <Beaker className="h-4 w-4 text-amber-600" />
+                <CardTitle className="text-sm font-medium text-amber-700">
+                  Atalhos de Prototipacao
+                </CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Button
+                variant="outline"
+                className="w-full border-amber-300 hover:bg-amber-100"
+                onClick={handleEntrarRecebedor}
+              >
+                Entrar como Recebedor
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full border-amber-300 hover:bg-amber-100"
+                onClick={handleEntrarAdmin}
+              >
+                Entrar como Admin
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </main>
     )
@@ -162,7 +197,7 @@ export default function Home() {
             </div>
             <Button
               className="w-full"
-              onClick={handleLoginRH}
+              onClick={handleEntrarAdmin}
             >
               Entrar
             </Button>
@@ -191,22 +226,6 @@ export default function Home() {
             <CardTitle>Login Recebedor</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {erro && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{erro}</AlertDescription>
-              </Alert>
-            )}
-            
-            {funcionarios.length === 0 && (
-              <Alert>
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>
-                  Nenhum funcionario cadastrado. Solicite ao RH o cadastro do seu acesso.
-                </AlertDescription>
-              </Alert>
-            )}
-
             <div className="space-y-2">
               <Label htmlFor="cpf">CPF</Label>
               <Input
@@ -215,10 +234,7 @@ export default function Home() {
                 inputMode="numeric"
                 placeholder="000.000.000-00"
                 value={cpf}
-                onChange={(e) => {
-                  setErro("")
-                  setCpf(e.target.value)
-                }}
+                onChange={(e) => setCpf(e.target.value)}
               />
             </div>
             <div className="space-y-2">
@@ -228,26 +244,19 @@ export default function Home() {
                 type="password"
                 placeholder="********"
                 value={senha}
-                onChange={(e) => {
-                  setErro("")
-                  setSenha(e.target.value)
-                }}
+                onChange={(e) => setSenha(e.target.value)}
               />
             </div>
             <Button
               className="w-full"
-              onClick={handleLoginRecebedor}
-              disabled={!cpf || !senha}
+              onClick={handleEntrarRecebedor}
             >
               Entrar
             </Button>
             <Button
               variant="ghost"
               className="w-full"
-              onClick={() => {
-                setErro("")
-                setStep("select-profile")
-              }}
+              onClick={() => setStep("select-profile")}
             >
               Voltar
             </Button>

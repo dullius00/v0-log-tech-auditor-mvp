@@ -34,20 +34,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useStore } from "@/lib/store"
+import { toast } from "sonner"
 import {
   gerarNome,
   gerarSobrenome,
   gerarCPF,
   formatarCPF,
-  gerarIdUnico,
 } from "@/lib/data-generators"
+import { MOCK_FUNCIONARIOS } from "@/lib/mock-data"
 import type { Funcionario } from "@/lib/types"
 
 export default function FuncionariosPage() {
-  const funcionarios = useStore((state) => state.funcionarios)
-  const addFuncionario = useStore((state) => state.addFuncionario)
-  const removeFuncionario = useStore((state) => state.removeFuncionario)
+  // Dados mock estaticos - apenas para exibicao
+  const funcionarios = MOCK_FUNCIONARIOS
 
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [funcionarioToRemove, setFuncionarioToRemove] = useState<Funcionario | null>(null)
@@ -74,24 +73,21 @@ export default function FuncionariosPage() {
     setAceiteResponsabilidade(false)
   }
 
+  // Apenas feedback visual - sem persistencia real
   const handleCadastrar = () => {
-    const novoFuncionario: Funcionario = {
-      id: gerarIdUnico(),
-      nome,
-      sobrenome,
-      cpf,
-      senha,
-      criadoEm: new Date().toISOString(),
-    }
-
-    addFuncionario(novoFuncionario)
+    toast.success("Funcionario cadastrado com sucesso!", {
+      description: `${nome} ${sobrenome} foi adicionado ao sistema.`,
+    })
     resetForm()
     setIsDialogOpen(false)
   }
 
+  // Apenas feedback visual - sem persistencia real
   const handleRemover = () => {
     if (funcionarioToRemove) {
-      removeFuncionario(funcionarioToRemove.id)
+      toast.success("Funcionario removido!", {
+        description: `${funcionarioToRemove.nome} ${funcionarioToRemove.sobrenome} foi removido do sistema.`,
+      })
       setFuncionarioToRemove(null)
     }
   }
@@ -101,9 +97,9 @@ export default function FuncionariosPage() {
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Gestão de Funcionários</h1>
+          <h1 className="text-2xl font-bold">Gestao de Funcionarios</h1>
           <p className="text-muted-foreground">
-            {funcionarios.length} funcionário(s) cadastrado(s)
+            {funcionarios.length} funcionario(s) cadastrado(s)
           </p>
         </div>
 
@@ -111,12 +107,12 @@ export default function FuncionariosPage() {
           <DialogTrigger asChild>
             <Button className="gap-2">
               <Plus className="h-4 w-4" />
-              Cadastrar Funcionário
+              Cadastrar Funcionario
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Cadastrar Funcionário</DialogTitle>
+              <DialogTitle>Cadastrar Funcionario</DialogTitle>
               <DialogDescription>
                 Adicione um novo recebedor ao sistema.
               </DialogDescription>
@@ -165,7 +161,7 @@ export default function FuncionariosPage() {
                   onCheckedChange={(checked) => setAceiteResponsabilidade(checked === true)}
                 />
                 <Label htmlFor="aceite" className="text-sm leading-relaxed">
-                  Declaro que verifiquei as informações e autorizo este funcionário a
+                  Declaro que verifiquei as informacoes e autorizo este funcionario a
                   validar a entrega de fretes.
                 </Label>
               </div>
@@ -173,7 +169,7 @@ export default function FuncionariosPage() {
             <DialogFooter className="flex-col gap-2 sm:flex-col">
               <Button variant="outline" className="gap-2" onClick={gerarDadosAleatorios}>
                 <Sparkles className="h-4 w-4" />
-                Gerar Dados Aleatórios
+                Gerar Dados Aleatorios
               </Button>
               <Button
                 onClick={handleCadastrar}
@@ -195,7 +191,7 @@ export default function FuncionariosPage() {
                 <TableRow>
                   <TableHead>Nome</TableHead>
                   <TableHead>CPF</TableHead>
-                  <TableHead className="w-24">Ações</TableHead>
+                  <TableHead className="w-24">Acoes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -225,13 +221,13 @@ export default function FuncionariosPage() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Users className="mb-4 h-12 w-12 text-muted-foreground" />
-            <h3 className="mb-2 text-lg font-semibold">Nenhum funcionário cadastrado</h3>
+            <h3 className="mb-2 text-lg font-semibold">Nenhum funcionario cadastrado</h3>
             <p className="mb-4 text-center text-sm text-muted-foreground">
-              Cadastre funcionários para permitir a validação de fretes.
+              Cadastre funcionarios para permitir a validacao de fretes.
             </p>
             <Button onClick={() => setIsDialogOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
-              Cadastrar Funcionário
+              Cadastrar Funcionario
             </Button>
           </CardContent>
         </Card>
@@ -244,13 +240,13 @@ export default function FuncionariosPage() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remover Funcionário</AlertDialogTitle>
+            <AlertDialogTitle>Remover Funcionario</AlertDialogTitle>
             <AlertDialogDescription>
               Tem certeza que deseja remover{" "}
               <strong>
                 {funcionarioToRemove?.nome} {funcionarioToRemove?.sobrenome}
               </strong>{" "}
-              do sistema? Esta ação não pode ser desfeita.
+              do sistema? Esta acao nao pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

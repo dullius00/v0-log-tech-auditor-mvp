@@ -21,12 +21,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useStore } from "@/lib/store"
 import { formatarValor, formatarData, formatarDataHora } from "@/lib/data-generators"
+import { MOCK_FRETES } from "@/lib/mock-data"
 import type { FreteStatus } from "@/lib/types"
 
 const statusLabels: Record<FreteStatus, string> = {
-  nao_recebido: "Não Recebido",
+  nao_recebido: "Nao Recebido",
   pagamento_pendente: "Pagamento Pendente",
   pago: "Pago",
   rejeitado: "Rejeitado",
@@ -44,8 +44,8 @@ const statusColors: Record<FreteStatus, string> = {
 }
 
 export default function HistoricoPage() {
-  const fretes = useStore((state) => state.fretes)
-  const logs = useStore((state) => state.logs)
+  // Dados mock estaticos
+  const fretes = MOCK_FRETES
 
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<FreteStatus | "all">("all")
@@ -66,17 +66,11 @@ export default function HistoricoPage() {
     })
   }, [fretes, searchQuery, statusFilter])
 
-  const getFreteLog = (freteId: string) => {
-    return logs.find(
-      (l) => l.freteId === freteId && l.acao.includes("validado")
-    )
-  }
-
   return (
     <div>
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Histórico Completo</h1>
+        <h1 className="text-2xl font-bold">Historico Completo</h1>
         <p className="text-muted-foreground">
           {filteredFretes.length} de {fretes.length} frete(s)
         </p>
@@ -104,7 +98,7 @@ export default function HistoricoPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os Status</SelectItem>
-              <SelectItem value="nao_recebido">Não Recebido</SelectItem>
+              <SelectItem value="nao_recebido">Nao Recebido</SelectItem>
               <SelectItem value="pagamento_pendente">Pagamento Pendente</SelectItem>
               <SelectItem value="pago">Pago</SelectItem>
               <SelectItem value="rejeitado">Rejeitado</SelectItem>
@@ -137,7 +131,7 @@ export default function HistoricoPage() {
                     <TableHead>Placa</TableHead>
                     <TableHead>Transportadora</TableHead>
                     <TableHead>Chave</TableHead>
-                    <TableHead>Data Emissão</TableHead>
+                    <TableHead>Data Emissao</TableHead>
                     <TableHead>Valor</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Log</TableHead>
@@ -145,7 +139,6 @@ export default function HistoricoPage() {
                 </TableHeader>
                 <TableBody>
                   {filteredFretes.map((frete) => {
-                    const log = getFreteLog(frete.id)
                     return (
                       <TableRow key={frete.id}>
                         <TableCell>
@@ -196,7 +189,7 @@ export default function HistoricoPage() {
             <h3 className="mb-2 text-lg font-semibold">Nenhum frete encontrado</h3>
             <p className="text-center text-sm text-muted-foreground">
               {fretes.length === 0
-                ? "Ainda não há fretes cadastrados no sistema."
+                ? "Ainda nao ha fretes cadastrados no sistema."
                 : "Tente ajustar os filtros de busca."}
             </p>
           </CardContent>

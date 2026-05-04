@@ -2,16 +2,15 @@
 
 import { User } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { useStore } from "@/lib/store"
+
+// Dados mock estaticos para exibicao
+const MOCK_RECEBEDOR = {
+  nome: "Joao",
+  sobrenome: "Silva",
+  cpf: "12345678901",
+}
 
 export default function DadosPessoais() {
-  const usuario = useStore((state) => state.usuario)
-  const funcionarios = useStore((state) => state.funcionarios)
-
-  // Buscar dados completos do funcionário
-  const cpfNormalizado = usuario?.cpf?.replace(/\D/g, "")
-  const funcionario = funcionarios.find((f) => f.cpf === cpfNormalizado)
-
   const formatarCPF = (cpf: string) => {
     return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")
   }
@@ -33,7 +32,7 @@ export default function DadosPessoais() {
               <User className="h-8 w-8 text-muted-foreground" />
             </div>
             <div>
-              <p className="text-lg font-semibold">{usuario?.nome || "Nome nao disponivel"}</p>
+              <p className="text-lg font-semibold">{MOCK_RECEBEDOR.nome} {MOCK_RECEBEDOR.sobrenome}</p>
               <p className="text-sm text-muted-foreground">Recebedor</p>
             </div>
           </div>
@@ -41,16 +40,16 @@ export default function DadosPessoais() {
           <div className="space-y-3 pt-4">
             <div className="flex justify-between border-b pb-2">
               <span className="text-muted-foreground">Nome</span>
-              <span className="font-medium">{funcionario?.nome || "-"}</span>
+              <span className="font-medium">{MOCK_RECEBEDOR.nome}</span>
             </div>
             <div className="flex justify-between border-b pb-2">
               <span className="text-muted-foreground">Sobrenome</span>
-              <span className="font-medium">{funcionario?.sobrenome || "-"}</span>
+              <span className="font-medium">{MOCK_RECEBEDOR.sobrenome}</span>
             </div>
             <div className="flex justify-between border-b pb-2">
               <span className="text-muted-foreground">CPF</span>
               <span className="font-mono font-medium">
-                {cpfNormalizado ? formatarCPF(cpfNormalizado) : "-"}
+                {formatarCPF(MOCK_RECEBEDOR.cpf)}
               </span>
             </div>
             <div className="flex justify-between">

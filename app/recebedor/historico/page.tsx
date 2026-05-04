@@ -3,24 +3,51 @@
 import { History, Truck, CheckCircle, XCircle, Package } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { useStore } from "@/lib/store"
-import { formatarValor, formatarData } from "@/lib/data-generators"
+import { formatarValor } from "@/lib/data-generators"
+import type { Frete } from "@/lib/types"
+
+// Dados mock estaticos para exibicao do historico do recebedor
+const MOCK_FRETES_HOJE: Frete[] = [
+  {
+    id: "FRT101",
+    chaveAcesso: "35240512345678901234567890123456789011111",
+    valor: 2850.75,
+    dataEmissao: "2024-05-10",
+    placaVeiculo: "ABC1D23",
+    transportadora: "EXPRESSO RODOVIARIO NORTE",
+    status: "pagamento_pendente",
+    recebidoPor: "Joao Silva",
+    recebidoEm: new Date().toISOString(),
+  },
+  {
+    id: "FRT102",
+    chaveAcesso: "35240598765432109876543210987654321022222",
+    valor: 3200.0,
+    dataEmissao: "2024-05-09",
+    placaVeiculo: "XYZ9A87",
+    transportadora: "NORTE SUL TRANSPORTES",
+    status: "pagamento_pendente",
+    recebidoPor: "Joao Silva",
+    recebidoEm: new Date().toISOString(),
+  },
+  {
+    id: "FRT103",
+    chaveAcesso: "35240511111111111111111111111111111133333",
+    valor: 1500.5,
+    dataEmissao: "2024-05-08",
+    placaVeiculo: "DEF4G56",
+    transportadora: "CARGA SEGURA LTDA",
+    status: "rejeitado",
+    recebidoPor: "Joao Silva",
+    recebidoEm: new Date().toISOString(),
+    tipoErro: "dano_fisico",
+    descricaoErro: "Caixa amassada",
+  },
+]
 
 export default function HistoricoRecebedor() {
-  const usuario = useStore((state) => state.usuario)
-  const fretes = useStore((state) => state.fretes)
-
-  // Filtrar fretes recebidos por este recebedor hoje
-  const hoje = new Date().toISOString().split("T")[0]
-  
-  const fretesHoje = fretes.filter((f) => {
-    if (!f.recebidoEm || !f.recebidoPor) return false
-    const dataRecebimento = f.recebidoEm.split("T")[0]
-    return dataRecebimento === hoje && f.recebidoPor === usuario?.nome
-  })
-
-  const fretesValidados = fretesHoje.filter((f) => f.status === "pagamento_pendente" || f.status === "pago")
-  const fretesRejeitados = fretesHoje.filter((f) => f.status === "rejeitado")
+  const fretesValidados = MOCK_FRETES_HOJE.filter((f) => f.status === "pagamento_pendente" || f.status === "pago")
+  const fretesRejeitados = MOCK_FRETES_HOJE.filter((f) => f.status === "rejeitado")
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -74,14 +101,14 @@ export default function HistoricoRecebedor() {
           </div>
         </CardHeader>
         <CardContent>
-          {fretesHoje.length === 0 ? (
+          {MOCK_FRETES_HOJE.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <Package className="mb-3 h-12 w-12 text-muted-foreground" />
               <p className="text-muted-foreground">Nenhum frete processado hoje.</p>
             </div>
           ) : (
             <div className="space-y-4">
-              {fretesHoje.map((frete) => (
+              {MOCK_FRETES_HOJE.map((frete) => (
                 <div
                   key={frete.id}
                   className="flex items-center justify-between border-b pb-4 last:border-0 last:pb-0"

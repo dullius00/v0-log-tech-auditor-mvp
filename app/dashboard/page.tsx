@@ -41,7 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useStore } from "@/lib/store"
+import { toast } from "sonner"
 import {
   formatarValor,
   formatarData,
@@ -51,14 +51,14 @@ import {
   gerarValor,
   gerarDataEmissao,
   gerarTransportadora,
-  gerarIdUnico,
 } from "@/lib/data-generators"
 import type { Frete, FreteStatus } from "@/lib/types"
+import { MOCK_FRETES, MOCK_DASHBOARD_STATS } from "@/lib/mock-data"
 
 type ViewMode = "overview" | "pendentes" | "rejeitados" | "recebidos"
 
 const statusLabels: Record<FreteStatus, string> = {
-  nao_recebido: "Não Recebido",
+  nao_recebido: "Nao Recebido",
   pagamento_pendente: "Pagamento Pendente",
   pago: "Pago",
   rejeitado: "Rejeitado",
@@ -76,13 +76,6 @@ const statusColors: Record<FreteStatus, string> = {
 }
 
 export default function Dashboard() {
-  const fretes = useStore((state) => state.fretes)
-  const addFrete = useStore((state) => state.addFrete)
-  const updateFrete = useStore((state) => state.updateFrete)
-  const addLog = useStore((state) => state.addLog)
-  const logs = useStore((state) => state.logs)
-  const usuario = useStore((state) => state.usuario)
-
   const [viewMode, setViewMode] = useState<ViewMode>("overview")
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [selectedFrete, setSelectedFrete] = useState<Frete | null>(null)
@@ -95,16 +88,8 @@ export default function Dashboard() {
   const [placaVeiculo, setPlacaVeiculo] = useState("")
   const [transportadora, setTransportadora] = useState("")
 
-  // Counts
-  const pagamentosPendentes = fretes.filter((f) => f.status === "pagamento_pendente").length
-  const fretesRejeitados = fretes.filter((f) => f.status === "rejeitado").length
-  const recebidosHoje = fretes.filter((f) => {
-    if (!f.recebidoEm) return false
-    const hoje = new Date().toDateString()
-    const recebido = new Date(f.recebidoEm).toDateString()
-    // Mostrar fretes processados hoje (validados ou rejeitados)
-    return hoje === recebido && (f.status === "pagamento_pendente" || f.status === "pago" || f.status === "rejeitado")
-  }).length
+  // Dados mock estaticos
+  const { pagamentosPendentes, fretesRejeitados, recebidosHoje } = MOCK_DASHBOARD_STATS
 
   const gerarDadosAleatorios = () => {
     setChaveAcesso(gerarChaveAcesso())
@@ -114,25 +99,10 @@ export default function Dashboard() {
     setTransportadora(gerarTransportadora())
   }
 
+  // Apenas feedback visual - sem persistencia real
   const handleRegistrar = () => {
-    const id = gerarIdUnico()
-    const novoFrete: Frete = {
-      id,
-      chaveAcesso,
-      valor: parseFloat(valor.replace(",", ".")),
-      dataEmissao,
-      placaVeiculo,
-      transportadora,
-      status: "nao_recebido",
-    }
-
-    addFrete(novoFrete)
-    addLog({
-      id: gerarIdUnico(),
-      freteId: id,
-      acao: "Frete cadastrado pelo RH",
-      usuario: usuario?.nome || "Administrador",
-      dataHora: new Date().toISOString(),
+    toast.success("Frete cadastrado com sucesso!", {
+      description: `Chave: ...${chaveAcesso.slice(-4)}`,
     })
 
     // Reset form
@@ -144,94 +114,49 @@ export default function Dashboard() {
     setIsRegisterOpen(false)
   }
 
+  // Apenas feedback visual - sem persistencia real
   const handleConfirmarPagamento = () => {
-    if (!selectedFrete) return
-
-    updateFrete(selectedFrete.id, {
-      status: "pago",
-      pagoPor: usuario?.nome || "Administrador",
-      pagoEm: new Date().toISOString(),
+    toast.success("Pagamento confirmado!", {
+      description: `Frete ...${selectedFrete?.chaveAcesso.slice(-4)} marcado como pago.`,
     })
-
-    addLog({
-      id: gerarIdUnico(),
-      freteId: selectedFrete.id,
-      acao: "Pagamento confirmado",
-      usuario: usuario?.nome || "Administrador",
-      dataHora: new Date().toISOString(),
-    })
-
     setSelectedFrete(null)
     setConfirmAction(null)
   }
 
+  // Apenas feedback visual - sem persistencia real
   const handleResolver = () => {
-    if (!selectedFrete) return
-
-    updateFrete(selectedFrete.id, {
-      status: "resolvido",
-      resolvidoPor: usuario?.nome || "Administrador",
-      resolvidoEm: new Date().toISOString(),
+    toast.success("Rejeicao resolvida!", {
+      description: "O problema foi marcado como solucionado.",
     })
-
-    addLog({
-      id: gerarIdUnico(),
-      freteId: selectedFrete.id,
-      acao: "Rejeição resolvida",
-      usuario: usuario?.nome || "Administrador",
-      dataHora: new Date().toISOString(),
-    })
-
     setSelectedFrete(null)
     setConfirmAction(null)
   }
 
+  // Apenas feedback visual - sem persistencia real
   const handleCancelar = () => {
-    if (!selectedFrete) return
-
-    updateFrete(selectedFrete.id, {
-      status: "cancelado",
-      resolvidoPor: usuario?.nome || "Administrador",
-      resolvidoEm: new Date().toISOString(),
+    toast.success("Frete cancelado!", {
+      description: "O frete foi marcado como cancelado/devolvido.",
     })
-
-    addLog({
-      id: gerarIdUnico(),
-      freteId: selectedFrete.id,
-      acao: "Frete cancelado/devolvido",
-      usuario: usuario?.nome || "Administrador",
-      dataHora: new Date().toISOString(),
-    })
-
     setSelectedFrete(null)
     setConfirmAction(null)
-  }
-
-  const getFreteLog = (freteId: string) => {
-    return logs.find((l) => l.freteId === freteId && l.acao.includes("validado"))
   }
 
   const getFilteredFretes = () => {
     switch (viewMode) {
       case "pendentes":
-        return fretes.filter((f) => f.status === "pagamento_pendente")
+        return MOCK_FRETES.filter((f) => f.status === "pagamento_pendente")
       case "rejeitados":
-        return fretes.filter((f) => f.status === "rejeitado")
+        return MOCK_FRETES.filter((f) => f.status === "rejeitado")
       case "recebidos":
-        return fretes.filter((f) => {
-          if (!f.recebidoEm) return false
-          const hoje = new Date().toDateString()
-          const recebido = new Date(f.recebidoEm).toDateString()
-          return hoje === recebido && (f.status === "pagamento_pendente" || f.status === "pago" || f.status === "rejeitado")
-        })
+        return MOCK_FRETES.filter((f) => 
+          f.status === "pagamento_pendente" || f.status === "pago" || f.status === "rejeitado"
+        ).slice(0, 3)
       default:
         return []
     }
   }
 
   const FreteCard = ({ frete }: { frete: Frete }) => {
-    const log = getFreteLog(frete.id)
-
     return (
       <Card>
         <CardContent className="pt-6">
@@ -259,17 +184,17 @@ export default function Dashboard() {
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Data de Emissão</span>
+              <span className="text-muted-foreground">Data de Emissao</span>
               <span>{formatarData(frete.dataEmissao)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Valor</span>
               <span className="font-semibold">{formatarValor(frete.valor)}</span>
             </div>
-            {log && (
+            {frete.recebidoPor && frete.recebidoEm && (
               <div className="mt-2 rounded bg-muted p-2 text-xs">
                 Recebido por: {frete.recebidoPor} em{" "}
-                {frete.recebidoEm && formatarDataHora(frete.recebidoEm)}
+                {formatarDataHora(frete.recebidoEm)}
               </div>
             )}
             {frete.status === "rejeitado" && frete.descricaoErro && (
@@ -331,7 +256,7 @@ export default function Dashboard() {
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">
-            {viewMode === "overview" && "Visão Geral"}
+            {viewMode === "overview" && "Visao Geral"}
             {viewMode === "pendentes" && "Pagamentos Pendentes"}
             {viewMode === "rejeitados" && "Fretes Rejeitados"}
             {viewMode === "recebidos" && "Recebidos Hoje"}
@@ -366,7 +291,7 @@ export default function Dashboard() {
                 <div className="space-y-2">
                   <Label>Chave de Acesso</Label>
                   <Input
-                    placeholder="44 dígitos da chave"
+                    placeholder="44 digitos da chave"
                     value={chaveAcesso}
                     onChange={(e) => setChaveAcesso(e.target.value)}
                   />
@@ -380,7 +305,7 @@ export default function Dashboard() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Data de Emissão</Label>
+                  <Label>Data de Emissao</Label>
                   <Select value={dataEmissao} onValueChange={setDataEmissao}>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione" />
@@ -401,7 +326,7 @@ export default function Dashboard() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Placa do Veículo</Label>
+                  <Label>Placa do Veiculo</Label>
                   <Input
                     placeholder="EX: ABC1D23"
                     value={placaVeiculo}
@@ -420,7 +345,7 @@ export default function Dashboard() {
               <DialogFooter className="flex-col gap-2 sm:flex-col">
                 <Button variant="outline" className="gap-2" onClick={gerarDadosAleatorios}>
                   <Sparkles className="h-4 w-4" />
-                  Gerar Dados Aleatórios
+                  Gerar Dados Aleatorios
                 </Button>
                 <Button
                   onClick={handleRegistrar}
@@ -486,8 +411,8 @@ export default function Dashboard() {
             </Card>
           </div>
 
-          {/* Empty state */}
-          {fretes.length === 0 && (
+          {/* Empty state - nunca mostra pois temos mock data */}
+          {MOCK_FRETES.length === 0 && (
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-12">
                 <Package className="mb-4 h-12 w-12 text-muted-foreground" />
@@ -517,7 +442,7 @@ export default function Dashboard() {
                 <Package className="mb-4 h-12 w-12 text-muted-foreground" />
                 <h3 className="text-lg font-semibold">Nenhum frete encontrado</h3>
                 <p className="text-sm text-muted-foreground">
-                  Não há fretes nesta categoria no momento.
+                  Nao ha fretes nesta categoria no momento.
                 </p>
               </CardContent>
             </Card>
@@ -534,7 +459,7 @@ export default function Dashboard() {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmar Pagamento</AlertDialogTitle>
             <AlertDialogDescription>
-              Deseja confirmar o pagamento deste frete? O status passará para PAGO.
+              Deseja confirmar o pagamento deste frete? O status passara para PAGO.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -558,7 +483,7 @@ export default function Dashboard() {
           <AlertDialogHeader>
             <AlertDialogTitle>Marcar como Resolvido</AlertDialogTitle>
             <AlertDialogDescription>
-              Deseja marcar esta rejeição como resolvida? O problema foi solucionado com a
+              Deseja marcar esta rejeicao como resolvida? O problema foi solucionado com a
               transportadora.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -578,8 +503,8 @@ export default function Dashboard() {
           <AlertDialogHeader>
             <AlertDialogTitle>Cancelar/Devolver Frete</AlertDialogTitle>
             <AlertDialogDescription>
-              Deseja marcar este frete como cancelado/devolvido? Esta ação indica que o frete
-              foi devolvido ao remetente.
+              Deseja marcar este frete como cancelado/devolvido? Esta acao indica que a
+              mercadoria foi devolvida ao remetente.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

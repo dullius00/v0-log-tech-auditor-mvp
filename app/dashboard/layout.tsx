@@ -21,12 +21,11 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { useStore } from "@/lib/store"
 
 const menuItems = [
-  { title: "Visão Geral", icon: LayoutDashboard, href: "/dashboard" },
-  { title: "Funcionários", icon: Users, href: "/dashboard/funcionarios" },
-  { title: "Histórico", icon: History, href: "/dashboard/historico" },
+  { title: "Visao Geral", icon: LayoutDashboard, href: "/dashboard" },
+  { title: "Funcionarios", icon: Users, href: "/dashboard/funcionarios" },
+  { title: "Historico", icon: History, href: "/dashboard/historico" },
 ]
 
 export default function DashboardLayout({
@@ -36,10 +35,8 @@ export default function DashboardLayout({
 }) {
   const router = useRouter()
   const pathname = usePathname()
-  const setUsuario = useStore((state) => state.setUsuario)
 
   const handleLogout = () => {
-    setUsuario(null)
     router.push("/")
   }
 

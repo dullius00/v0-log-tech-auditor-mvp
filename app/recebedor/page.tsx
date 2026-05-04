@@ -33,8 +33,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { useStore } from "@/lib/store"
-import { formatarValor, formatarData, gerarIdUnico } from "@/lib/data-generators"
+import { formatarValor, formatarData } from "@/lib/data-generators"
 import type { Frete, TipoErro } from "@/lib/types"
 
 type ViewState =
@@ -50,21 +49,59 @@ const tiposErro = [
   { value: "erro_documento" as TipoErro, label: "Erro de Documento" },
 ]
 
+// MOCK DATA para simulacao visual
+const MOCK_FRETE_UNICO: Frete = {
+  id: "MOCK001",
+  chaveAcesso: "35240512345678901234567890123456789011111",
+  valor: 2850.75,
+  dataEmissao: "2024-05-10",
+  placaVeiculo: "ABC1D23",
+  transportadora: "EXPRESSO RODOVIARIO NORTE",
+  status: "nao_recebido",
+}
+
+const MOCK_FRETES_DUPLICADOS: Frete[] = [
+  {
+    id: "MOCK002",
+    chaveAcesso: "35240598765432109876543210987654321022222",
+    valor: 3200.0,
+    dataEmissao: "2024-05-08",
+    placaVeiculo: "XYZ9A87",
+    transportadora: "NORTE SUL TRANSPORTES",
+    status: "nao_recebido",
+  },
+  {
+    id: "MOCK003",
+    chaveAcesso: "35240511111111111111111111111111111122222",
+    valor: 1500.5,
+    dataEmissao: "2024-05-09",
+    placaVeiculo: "DEF4G56",
+    transportadora: "CARGA SEGURA LTDA",
+    status: "nao_recebido",
+  },
+  {
+    id: "MOCK004",
+    chaveAcesso: "35240599999999999999999999999999999922222",
+    valor: 4100.25,
+    dataEmissao: "2024-05-10",
+    placaVeiculo: "GHI7J89",
+    transportadora: "TRANSLOG EXPRESS",
+    status: "nao_recebido",
+  },
+]
+
 export default function RecebedorHome() {
   const inputRef = useRef<HTMLInputElement>(null)
-  const searchFretesByChave = useStore((state) => state.searchFretesByChave)
-  const updateFrete = useStore((state) => state.updateFrete)
-  const addLog = useStore((state) => state.addLog)
-  const usuario = useStore((state) => state.usuario)
 
   const [viewState, setViewState] = useState<ViewState>("search")
   const [searchValue, setSearchValue] = useState("")
   const [hasSearched, setHasSearched] = useState(false)
+  const [showNotFound, setShowNotFound] = useState(false)
   const [fretesEncontrados, setFretesEncontrados] = useState<Frete[]>([])
   const [selectedFrete, setSelectedFrete] = useState<Frete | null>(null)
   const [cameFromList, setCameFromList] = useState(false)
 
-  // Modal states - separados do view state
+  // Modal states
   const [showConfirmDialog, setShowConfirmDialog] = useState(false)
   const [showErrorTypeDialog, setShowErrorTypeDialog] = useState(false)
   const [showErrorDetailsDialog, setShowErrorDetailsDialog] = useState(false)
@@ -89,22 +126,26 @@ export default function RecebedorHome() {
     }
   }, [viewState])
 
+  // Simulacao de busca teatral
   const handleSearch = () => {
-    if (searchValue.length !== 4) return
+    if (searchValue.length !== 6) return
 
     setHasSearched(true)
-    const fretes = searchFretesByChave(searchValue)
-    setFretesEncontrados(fretes)
+    setShowNotFound(false)
 
-    if (fretes.length === 0) {
-      // No freights found - message shown inline
-      return
-    } else if (fretes.length === 1) {
-      setSelectedFrete(fretes[0])
+    // Regras de simulacao visual
+    if (searchValue === "111111") {
+      // Frete unico encontrado
+      setSelectedFrete(MOCK_FRETE_UNICO)
       setCameFromList(false)
       setViewState("details")
-    } else {
+    } else if (searchValue === "222222") {
+      // Duplicidade - mostra lista
+      setFretesEncontrados(MOCK_FRETES_DUPLICADOS)
       setViewState("warning-duplicates")
+    } else {
+      // Qualquer outra coisa: nao encontrado
+      setShowNotFound(true)
     }
   }
 
@@ -122,23 +163,8 @@ export default function RecebedorHome() {
     setShowErrorTypeDialog(true)
   }
 
+  // Validar apenas navega para sucesso (sem processamento real)
   const handleValidar = () => {
-    if (!selectedFrete) return
-
-    updateFrete(selectedFrete.id, {
-      status: "pagamento_pendente",
-      recebidoPor: usuario?.nome || "Recebedor",
-      recebidoEm: new Date().toISOString(),
-    })
-
-    addLog({
-      id: gerarIdUnico(),
-      freteId: selectedFrete.id,
-      acao: "Frete validado pelo recebedor",
-      usuario: usuario?.nome || "Recebedor",
-      dataHora: new Date().toISOString(),
-    })
-
     setShowConfirmDialog(false)
     setViewState("success")
   }
@@ -149,26 +175,8 @@ export default function RecebedorHome() {
     setShowErrorDetailsDialog(true)
   }
 
+  // Rejeitar apenas volta para home (sem processamento real)
   const handleRejeitar = () => {
-    if (!selectedFrete || !selectedTipoErro) return
-
-    updateFrete(selectedFrete.id, {
-      status: "rejeitado",
-      recebidoPor: usuario?.nome || "Recebedor",
-      recebidoEm: new Date().toISOString(),
-      tipoErro: selectedTipoErro,
-      descricaoErro,
-    })
-
-    addLog({
-      id: gerarIdUnico(),
-      freteId: selectedFrete.id,
-      acao: `Frete rejeitado - ${tiposErro.find((t) => t.value === selectedTipoErro)?.label}`,
-      usuario: usuario?.nome || "Recebedor",
-      dataHora: new Date().toISOString(),
-      detalhes: descricaoErro,
-    })
-
     setShowErrorDetailsDialog(false)
     resetSearch()
   }
@@ -176,6 +184,7 @@ export default function RecebedorHome() {
   const resetSearch = () => {
     setSearchValue("")
     setHasSearched(false)
+    setShowNotFound(false)
     setFretesEncontrados([])
     setSelectedFrete(null)
     setSelectedTipoErro(null)
@@ -201,28 +210,32 @@ export default function RecebedorHome() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Ultimos 4 Digitos da Chave de Acesso</Label>
+              <Label>Ultimos 6 Digitos da Chave de Acesso</Label>
               <Input
                 ref={inputRef}
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                maxLength={4}
-                placeholder="Ex: 1234"
+                maxLength={6}
+                placeholder="Ex: 123456"
                 value={searchValue}
                 onChange={(e) => {
                   setSearchValue(e.target.value.replace(/\D/g, ""))
                   setHasSearched(false)
+                  setShowNotFound(false)
                 }}
                 className="text-center text-lg tracking-widest"
                 onKeyDown={(e) => {
                   if (e.key === "Enter") handleSearch()
                 }}
               />
+              <p className="text-xs text-muted-foreground">
+                Dica: Digite 111111 para frete unico ou 222222 para duplicidade
+              </p>
             </div>
 
             {/* Error message - only show after search with no results */}
-            {hasSearched && fretesEncontrados.length === 0 && searchValue.length === 4 && (
+            {showNotFound && (
               <div className="flex items-start gap-3 rounded-lg bg-red-50 p-4">
                 <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                 <p className="text-sm font-medium text-red-600">
@@ -234,7 +247,7 @@ export default function RecebedorHome() {
             <Button
               className="h-12 w-full gap-2"
               onClick={handleSearch}
-              disabled={searchValue.length !== 4}
+              disabled={searchValue.length !== 6}
             >
               <Search className="h-4 w-4" />
               Pesquisar
@@ -261,7 +274,7 @@ export default function RecebedorHome() {
                 <h2 className="mb-2 text-xl font-semibold">Atencao</h2>
                 <div className="mb-4 rounded-lg bg-amber-50 p-3">
                   <p className="font-medium text-amber-800">
-                    {fretesEncontrados.length} fretes encontrados com os mesmos ultimos 4 digitos
+                    {fretesEncontrados.length} fretes encontrados com os mesmos ultimos 6 digitos
                   </p>
                 </div>
                 <p className="mb-6 text-sm text-muted-foreground">
@@ -435,7 +448,7 @@ export default function RecebedorHome() {
                 <div>
                   <p>
                     Confirmar recebimento da nota final{" "}
-                    <strong>...{selectedFrete.chaveAcesso.slice(-4)}</strong> no valor de{" "}
+                    <strong>...{selectedFrete.chaveAcesso.slice(-6)}</strong> no valor de{" "}
                     <strong>{formatarValor(selectedFrete.valor)}</strong>?
                   </p>
                   <p className="mt-3 text-xs">
