@@ -6,15 +6,17 @@ import {
   AlertTriangle,
   Truck,
   Package,
-  Wifi,
   WifiOff,
   TrendingUp,
   PiggyBank,
   Gauge,
+  SearchX,
+  Loader2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -73,8 +75,12 @@ const statusColors: Record<FreteStatus, string> = {
 export default function Dashboard() {
   const [viewMode, setViewMode] = useState<ViewMode>("overview")
   const [selectedFrete, setSelectedFrete] = useState<Frete | null>(null)
-  const [confirmAction, setConfirmAction] = useState<"pagar" | "resolver" | "cancelar" | null>(null)
+  const [confirmAction, setConfirmAction] = useState<"resolver" | "cancelar" | "bulk_pagar" | null>(null)
   const [sefazConectado, setSefazConectado] = useState(true)
+  
+  // Estados para bulk actions
+  const [selectedFretes, setSelectedFretes] = useState<Set<string>>(new Set())
+  const [loadingFretes, setLoadingFretes] = useState<Set<string>>(new Set())
 
   // Dados mock estaticos
   const { pagamentosPendentes, fretesRejeitados, falhaSefaz } = MOCK_DASHBOARD_STATS
@@ -91,16 +97,45 @@ export default function Dashboard() {
   // Total de fretes no mes
   const totalFretesMes = MOCK_FRETES_DIARIOS.reduce((acc, item) => acc + item.quantidade, 0)
 
-  // Apenas feedback visual - sem persistencia real
-  const handleConfirmarPagamento = () => {
-    toast.success("Pagamento confirmado!", {
-      description: `Frete ...${selectedFrete?.chaveAcesso.slice(-6)} marcado como pago.`,
-    })
-    setSelectedFrete(null)
-    setConfirmAction(null)
+  // Confirmar pagamento individual (sem modal, com loading + toast)
+  const handleConfirmarPagamentoIndividual = (frete: Frete) => {
+    // Adiciona ao estado de loading
+    setLoadingFretes((prev) => new Set(prev).add(frete.id))
+    
+    // Simula delay de processamento
+    setTimeout(() => {
+      setLoadingFretes((prev) => {
+        const next = new Set(prev)
+        next.delete(frete.id)
+        return next
+      })
+      
+      toast.success("Pagamento confirmado!", {
+        description: `Frete ...${frete.chaveAcesso.slice(-6)} marcado como pago.`,
+      })
+    }, 800)
   }
 
-  // Apenas feedback visual - sem persistencia real
+  // Confirmar pagamentos em lote (com modal)
+  const handleConfirmarPagamentosBulk = () => {
+    const count = selectedFretes.size
+    
+    // Adiciona todos ao loading
+    setLoadingFretes(new Set(selectedFretes))
+    setConfirmAction(null)
+    
+    // Simula delay de processamento
+    setTimeout(() => {
+      setLoadingFretes(new Set())
+      setSelectedFretes(new Set())
+      
+      toast.success(`${count} pagamento(s) confirmado(s)!`, {
+        description: "Todos os fretes selecionados foram marcados como pagos.",
+      })
+    }, 1200)
+  }
+
+  // Resolver rejeicao (destrutivo, mantém modal)
   const handleResolver = () => {
     toast.success("Rejeicao resolvida!", {
       description: "O problema foi marcado como solucionado.",
@@ -109,7 +144,7 @@ export default function Dashboard() {
     setConfirmAction(null)
   }
 
-  // Apenas feedback visual - sem persistencia real
+  // Cancelar frete (destrutivo, mantém modal)
   const handleCancelar = () => {
     toast.success("Frete cancelado!", {
       description: "O frete foi marcado como cancelado/devolvido.",
@@ -138,12 +173,45 @@ export default function Dashboard() {
     }
   }
 
-  const FreteCard = ({ frete }: { frete: Frete }) => {
+  // Toggle selecao individual
+  const toggleFreteSelection = (freteId: string) => {
+    setSelectedFretes((prev) => {
+      const next = new Set(prev)
+      if (next.has(freteId)) {
+        next.delete(freteId)
+      } else {
+        next.add(freteId)
+      }
+      return next
+    })
+  }
+
+  // Toggle selecao de todos
+  const toggleSelectAll = () => {
+    const filteredFretes = getFilteredFretes()
+    if (selectedFretes.size === filteredFretes.length) {
+      setSelectedFretes(new Set())
+    } else {
+      setSelectedFretes(new Set(filteredFretes.map((f) => f.id)))
+    }
+  }
+
+  const FreteCard = ({ frete, showCheckbox = false }: { frete: Frete; showCheckbox?: boolean }) => {
+    const isLoading = loadingFretes.has(frete.id)
+    const isSelected = selectedFretes.has(frete.id)
+    
     return (
-      <Card>
+      <Card className={isSelected ? "ring-2 ring-primary" : ""}>
         <CardContent className="pt-6">
           <div className="mb-4 flex items-start justify-between">
             <div className="flex items-center gap-3">
+              {showCheckbox && (
+                <Checkbox
+                  checked={isSelected}
+                  onCheckedChange={() => toggleFreteSelection(frete.id)}
+                  disabled={isLoading}
+                />
+              )}
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
                 <Truck className="h-5 w-5" />
               </div>
@@ -192,12 +260,17 @@ export default function Dashboard() {
               <Button
                 size="sm"
                 className="flex-1 bg-emerald-600 hover:bg-emerald-700"
-                onClick={() => {
-                  setSelectedFrete(frete)
-                  setConfirmAction("pagar")
-                }}
+                onClick={() => handleConfirmarPagamentoIndividual(frete)}
+                disabled={isLoading}
               >
-                Confirmar Pagamento
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Processando...
+                  </>
+                ) : (
+                  "Confirmar Pagamento"
+                )}
               </Button>
             )}
             {frete.status === "rejeitado_recebedor" && (
@@ -265,7 +338,10 @@ export default function Dashboard() {
         </div>
 
         {viewMode !== "overview" && (
-          <Button variant="outline" onClick={() => setViewMode("overview")}>
+          <Button variant="outline" onClick={() => {
+            setViewMode("overview")
+            setSelectedFretes(new Set())
+          }}>
             Voltar
           </Button>
         )}
@@ -456,43 +532,78 @@ export default function Dashboard() {
 
       {/* Filtered View */}
       {viewMode !== "overview" && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {getFilteredFretes().map((frete) => (
-            <FreteCard key={frete.id} frete={frete} />
-          ))}
-          {getFilteredFretes().length === 0 && (
-            <Card className="md:col-span-2 lg:col-span-3">
-              <CardContent className="flex flex-col items-center justify-center py-12">
-                <Package className="mb-4 h-12 w-12 text-muted-foreground" />
-                <h3 className="text-lg font-semibold">Nenhum frete encontrado</h3>
-                <p className="text-sm text-muted-foreground">
-                  Nao ha fretes nesta categoria no momento.
-                </p>
-              </CardContent>
-            </Card>
+        <>
+          {/* Bulk Actions Bar - apenas para pagamentos pendentes */}
+          {viewMode === "pendentes" && getFilteredFretes().length > 0 && (
+            <div className="mb-4 flex items-center justify-between rounded-lg border bg-muted/50 p-3">
+              <div className="flex items-center gap-3">
+                <Checkbox
+                  checked={selectedFretes.size === getFilteredFretes().length && selectedFretes.size > 0}
+                  onCheckedChange={toggleSelectAll}
+                />
+                <span className="text-sm text-muted-foreground">
+                  {selectedFretes.size > 0
+                    ? `${selectedFretes.size} selecionado(s)`
+                    : "Selecionar todos"}
+                </span>
+              </div>
+              {selectedFretes.size > 0 && (
+                <Button
+                  size="sm"
+                  className="bg-emerald-600 hover:bg-emerald-700"
+                  onClick={() => setConfirmAction("bulk_pagar")}
+                >
+                  Confirmar {selectedFretes.size} Pagamento(s)
+                </Button>
+              )}
+            </div>
           )}
-        </div>
+
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {getFilteredFretes().map((frete) => (
+              <FreteCard
+                key={frete.id}
+                frete={frete}
+                showCheckbox={viewMode === "pendentes"}
+              />
+            ))}
+            {getFilteredFretes().length === 0 && (
+              <Card className="md:col-span-2 lg:col-span-3">
+                <CardContent className="flex flex-col items-center justify-center py-12">
+                  <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+                    <SearchX className="h-8 w-8 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-muted-foreground">Nenhum frete encontrado</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Nao ha fretes nesta categoria no momento.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </>
       )}
 
-      {/* Confirm Payment Dialog */}
+      {/* Bulk Payment Confirmation Dialog */}
       <AlertDialog
-        open={confirmAction === "pagar"}
+        open={confirmAction === "bulk_pagar"}
         onOpenChange={(open) => !open && setConfirmAction(null)}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar Pagamento</AlertDialogTitle>
+            <AlertDialogTitle>Confirmar Pagamentos em Lote</AlertDialogTitle>
             <AlertDialogDescription>
-              Deseja confirmar o pagamento deste frete? O status passara para PAGO.
+              Deseja confirmar o pagamento de <strong>{selectedFretes.size}</strong> frete(s)? 
+              Todos serao marcados como PAGO.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               className="bg-emerald-600 hover:bg-emerald-700"
-              onClick={handleConfirmarPagamento}
+              onClick={handleConfirmarPagamentosBulk}
             >
-              Confirmar
+              Confirmar Todos
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -533,7 +644,10 @@ export default function Dashboard() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Voltar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={handleCancelar}>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={handleCancelar}
+            >
               Confirmar Cancelamento
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -9,12 +9,14 @@ import {
   XCircle,
   AlertTriangle,
   ArrowLeft,
+  SearchX,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Badge } from "@/components/ui/badge"
 import {
   Dialog,
   DialogContent,
@@ -33,6 +35,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { toast } from "sonner"
 import { formatarValor, formatarData } from "@/lib/data-generators"
 import type { Frete, TipoErro } from "@/lib/types"
 
@@ -41,12 +44,21 @@ type ViewState =
   | "warning-duplicates"
   | "select-frete"
   | "details"
-  | "success"
 
 const tiposErro = [
   { value: "peso_quantidade" as TipoErro, label: "Peso/Quantidade" },
   { value: "dano_fisico" as TipoErro, label: "Dano Fisico" },
   { value: "erro_documento" as TipoErro, label: "Erro de Documento" },
+]
+
+// Quick Tags para problemas comuns
+const quickTags = [
+  "Caixa Rasgada",
+  "Falta de Itens",
+  "Lacre Violado",
+  "Peso Abaixo",
+  "Produto Danificado",
+  "Embalagem Molhada",
 ]
 
 // MOCK DATA para simulacao visual
@@ -116,16 +128,6 @@ export default function RecebedorHome() {
     }
   }, [viewState])
 
-  // Auto redirect after success
-  useEffect(() => {
-    if (viewState === "success") {
-      const timer = setTimeout(() => {
-        resetSearch()
-      }, 5000)
-      return () => clearTimeout(timer)
-    }
-  }, [viewState])
-
   // Simulacao de busca teatral
   const handleSearch = () => {
     if (searchValue.length !== 6) return
@@ -163,10 +165,18 @@ export default function RecebedorHome() {
     setShowErrorTypeDialog(true)
   }
 
-  // Validar apenas navega para sucesso (sem processamento real)
+  // Validar com toast e retorno instantaneo
   const handleValidar = () => {
     setShowConfirmDialog(false)
-    setViewState("success")
+    
+    // Toast de sucesso
+    toast.success("Frete Validado com Sucesso!", {
+      description: `O RH foi notificado para processar o pagamento do frete ...${selectedFrete?.chaveAcesso.slice(-6)}.`,
+      duration: 3000,
+    })
+    
+    // Retorno instantaneo para busca com input focado
+    resetSearch()
   }
 
   const handleSelectTipoErro = (tipo: TipoErro) => {
@@ -175,10 +185,27 @@ export default function RecebedorHome() {
     setShowErrorDetailsDialog(true)
   }
 
-  // Rejeitar apenas volta para home (sem processamento real)
+  // Rejeitar com toast e retorno instantaneo
   const handleRejeitar = () => {
     setShowErrorDetailsDialog(false)
+    
+    // Toast de rejeicao
+    toast.warning("Frete Rejeitado", {
+      description: `O frete ...${selectedFrete?.chaveAcesso.slice(-6)} foi marcado como rejeitado.`,
+      duration: 3000,
+    })
+    
+    // Retorno instantaneo para busca
     resetSearch()
+  }
+
+  // Adiciona quick tag ao texto de descricao
+  const handleAddQuickTag = (tag: string) => {
+    if (descricaoErro) {
+      setDescricaoErro(descricaoErro + ", " + tag)
+    } else {
+      setDescricaoErro(tag)
+    }
   }
 
   const resetSearch = () => {
@@ -234,13 +261,20 @@ export default function RecebedorHome() {
               </p>
             </div>
 
-            {/* Error message - only show after search with no results */}
+            {/* Empty State amigavel - icone cinza com texto neutro */}
             {showNotFound && (
-              <div className="flex items-start gap-3 rounded-lg bg-red-50 p-4">
-                <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
-                <p className="text-sm font-medium text-red-600">
-                  Frete nao encontrado. Verifique os digitos informados.
-                </p>
+              <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed bg-muted/50 p-6">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+                  <SearchX className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <div className="text-center">
+                  <p className="font-medium text-muted-foreground">
+                    Nenhum frete encontrado com estes digitos
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Verifique a chave e tente novamente.
+                  </p>
+                </div>
               </div>
             )}
 
@@ -492,7 +526,7 @@ export default function RecebedorHome() {
           </DialogContent>
         </Dialog>
 
-        {/* Error Details Dialog */}
+        {/* Error Details Dialog with Quick Tags */}
         <Dialog open={showErrorDetailsDialog} onOpenChange={setShowErrorDetailsDialog}>
           <DialogContent>
             <DialogHeader>
@@ -502,6 +536,23 @@ export default function RecebedorHome() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
+              {/* Quick Tags */}
+              <div className="space-y-2">
+                <Label className="text-sm text-muted-foreground">Problemas comuns (toque para adicionar):</Label>
+                <div className="flex flex-wrap gap-2">
+                  {quickTags.map((tag) => (
+                    <Badge
+                      key={tag}
+                      variant="outline"
+                      className="cursor-pointer transition-colors hover:bg-primary hover:text-primary-foreground"
+                      onClick={() => handleAddQuickTag(tag)}
+                    >
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <Label>Breve descricao do problema</Label>
                 <Textarea
@@ -528,24 +579,6 @@ export default function RecebedorHome() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
-    )
-  }
-
-  // Success Screen
-  if (viewState === "success") {
-    return (
-      <div className="flex min-h-[calc(100vh-3.5rem)] flex-col items-center justify-center bg-emerald-600 p-4 lg:min-h-screen">
-        <div className="text-center text-white">
-          <CheckCircle className="mx-auto mb-6 h-20 w-20" />
-          <h1 className="mb-4 text-2xl font-bold">Frete Validado com Sucesso!</h1>
-          <p className="text-emerald-100">
-            O RH ja foi notificado para processar o pagamento.
-          </p>
-          <p className="mt-8 text-sm text-emerald-200">
-            Retornando a tela de pesquisa em 5 segundos...
-          </p>
-        </div>
       </div>
     )
   }
