@@ -274,37 +274,27 @@ export default function Dashboard() {
       {/* Overview Cards */}
       {viewMode === "overview" && (
         <>
-          {/* Stats Row */}
-          <div className="mb-6 grid gap-4 sm:grid-cols-4">
-            {/* SEFAZ Status Card */}
-            <Card
-              className="cursor-pointer transition-all hover:shadow-md"
+          {/* SEFAZ Status Button (small, top right) */}
+          <div className="mb-4 flex justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
               onClick={toggleSefaz}
             >
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Status SEFAZ
-                </CardTitle>
-                {sefazConectado ? (
-                  <Wifi className="h-4 w-4 text-emerald-600" />
-                ) : (
-                  <WifiOff className="h-4 w-4 text-red-600" />
-                )}
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`h-3 w-3 rounded-full ${
-                      sefazConectado ? "bg-emerald-500" : "bg-red-500"
-                    }`}
-                  />
-                  <span className="text-lg font-semibold">
-                    {sefazConectado ? "Conectado" : "Desconectado"}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  sefazConectado ? "bg-emerald-500" : "bg-red-500"
+                }`}
+              />
+              <span className="text-sm font-medium">
+                SEFAZ: {sefazConectado ? "Conectado" : "Desconectado"}
+              </span>
+            </Button>
+          </div>
 
+          {/* Stats Row - 3 main cards */}
+          <div className="mb-6 grid gap-4 sm:grid-cols-3">
             <Card
               className="cursor-pointer transition-all hover:border-primary hover:shadow-md"
               onClick={() => setViewMode("pendentes")}

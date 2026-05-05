@@ -120,7 +120,7 @@ export default function HistoricoRecebedor() {
                     <div>
                       <p className="font-medium">{frete.placaVeiculo}</p>
                       <p className="text-sm text-muted-foreground">
-                        ...{frete.chaveAcesso.slice(-4)} - {formatarValor(frete.valor)}
+                        ...<strong>{frete.chaveAcesso.slice(-6)}</strong> - {formatarValor(frete.valor)}
                       </p>
                     </div>
                   </div>

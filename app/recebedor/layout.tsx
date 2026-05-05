@@ -24,7 +24,7 @@ import {
 
 const menuItems = [
   { title: "Pesquisar Frete", icon: Search, href: "/recebedor" },
-  { title: "Dados Pessoais", icon: User, href: "/recebedor/dados" },
+  { title: "Conta", icon: User, href: "/recebedor/dados" },
   { title: "Historico", icon: History, href: "/recebedor/historico" },
 ]
 
