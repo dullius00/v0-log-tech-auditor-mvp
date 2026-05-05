@@ -1,4 +1,4 @@
-import type { Frete, Funcionario, LogEntry } from "./types"
+import type { Frete, Funcionario, LogEntry, FreteDiario, PlanoInfo } from "./types"
 
 // MOCK DATA - Dados estáticos para prototipação visual
 export const MOCK_FRETES: Frete[] = [
@@ -9,7 +9,7 @@ export const MOCK_FRETES: Frete[] = [
     dataEmissao: "2024-05-01",
     placaVeiculo: "ABC1D23",
     transportadora: "EXPRESSO RODOVIARIO NORTE",
-    status: "nao_recebido",
+    status: "aguardando_entrega",
   },
   {
     id: "FRT002",
@@ -18,7 +18,7 @@ export const MOCK_FRETES: Frete[] = [
     dataEmissao: "2024-05-02",
     placaVeiculo: "XYZ9A87",
     transportadora: "NORTE SUL TRANSPORTES",
-    status: "nao_recebido",
+    status: "aguardando_sefaz",
   },
   {
     id: "FRT003",
@@ -27,7 +27,7 @@ export const MOCK_FRETES: Frete[] = [
     dataEmissao: "2024-05-02",
     placaVeiculo: "DEF4G56",
     transportadora: "CARGA SEGURA LTDA",
-    status: "nao_recebido",
+    status: "falha_sefaz",
   },
   {
     id: "FRT004",
@@ -58,7 +58,7 @@ export const MOCK_FRETES: Frete[] = [
     dataEmissao: "2024-05-04",
     placaVeiculo: "NOP3Q45",
     transportadora: "BRASIL FRETE LTDA",
-    status: "rejeitado",
+    status: "rejeitado_recebedor",
     recebidoPor: "Pedro Oliveira",
     recebidoEm: new Date().toISOString(),
     tipoErro: "dano_fisico",
@@ -84,13 +84,11 @@ export const MOCK_FRETES: Frete[] = [
     dataEmissao: "2024-05-05",
     placaVeiculo: "VWX9Y01",
     transportadora: "TRANS BRASIL CARGAS",
-    status: "resolvido",
+    status: "devolvido_cancelado",
     recebidoPor: "Carlos Ferreira",
     recebidoEm: new Date(Date.now() - 172800000).toISOString(),
     tipoErro: "peso_quantidade",
     descricaoErro: "Quantidade diferente do manifesto",
-    resolvidoPor: "Administrador",
-    resolvidoEm: new Date().toISOString(),
   },
 ]
 
@@ -172,8 +170,32 @@ export const MOCK_LOGS: LogEntry[] = [
 export const MOCK_DASHBOARD_STATS = {
   pagamentosPendentes: 2,
   fretesRejeitados: 1,
-  recebidosHoje: 3,
+  falhaSefaz: 1,
   totalFretes: 8,
   valorTotalPendente: 5390.25,
   valorTotalPago: 1250.0,
 }
+
+// Dados para o gráfico de fretes processados no mês (apenas dias com fretes)
+export const MOCK_FRETES_DIARIOS: FreteDiario[] = [
+  { dia: 2, quantidade: 3 },
+  { dia: 5, quantidade: 7 },
+  { dia: 8, quantidade: 4 },
+  { dia: 10, quantidade: 6 },
+  { dia: 12, quantidade: 2 },
+  { dia: 15, quantidade: 8 },
+  { dia: 18, quantidade: 5 },
+  { dia: 20, quantidade: 9 },
+  { dia: 23, quantidade: 3 },
+]
+
+// Informações do Plano
+export const MOCK_PLANO: PlanoInfo = {
+  nome: "Plano Profissional",
+  franquiaTotal: 100,
+  fretesUsados: 47,
+  fretesDisponiveis: 53,
+}
+
+// Total de fretes processados histórico (para cálculo de economia)
+export const MOCK_TOTAL_FRETES_HISTORICO = 523

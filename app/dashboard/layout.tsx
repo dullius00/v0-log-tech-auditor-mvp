@@ -25,7 +25,7 @@ import {
 const menuItems = [
   { title: "Visao Geral", icon: LayoutDashboard, href: "/dashboard" },
   { title: "Funcionarios", icon: Users, href: "/dashboard/funcionarios" },
-  { title: "Historico", icon: History, href: "/dashboard/historico" },
+  { title: "Fretes", icon: History, href: "/dashboard/historico" },
 ]
 
 export default function DashboardLayout({

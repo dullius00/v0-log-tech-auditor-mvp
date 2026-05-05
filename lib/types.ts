@@ -1,10 +1,11 @@
 export type FreteStatus =
-  | "nao_recebido"
+  | "aguardando_entrega"
+  | "rejeitado_recebedor"
+  | "devolvido_cancelado"
+  | "aguardando_sefaz"
+  | "falha_sefaz"
   | "pagamento_pendente"
   | "pago"
-  | "rejeitado"
-  | "resolvido"
-  | "cancelado"
 
 export type TipoErro = "peso_quantidade" | "dano_fisico" | "erro_documento"
 
@@ -50,4 +51,16 @@ export interface LogEntry {
   usuario: string
   dataHora: string
   detalhes?: string
+}
+
+export interface FreteDiario {
+  dia: number
+  quantidade: number
+}
+
+export interface PlanoInfo {
+  nome: string
+  franquiaTotal: number
+  fretesUsados: number
+  fretesDisponiveis: number
 }

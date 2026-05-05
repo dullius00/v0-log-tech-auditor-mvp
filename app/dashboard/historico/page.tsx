@@ -26,24 +26,26 @@ import { MOCK_FRETES } from "@/lib/mock-data"
 import type { FreteStatus } from "@/lib/types"
 
 const statusLabels: Record<FreteStatus, string> = {
-  nao_recebido: "Nao Recebido",
+  aguardando_entrega: "Aguardando Entrega",
+  rejeitado_recebedor: "Rejeitado pelo Recebedor",
+  devolvido_cancelado: "Devolvido/Cancelado",
+  aguardando_sefaz: "Aguardando Sefaz",
+  falha_sefaz: "Falha no Sefaz",
   pagamento_pendente: "Pagamento Pendente",
   pago: "Pago",
-  rejeitado: "Rejeitado",
-  resolvido: "Resolvido",
-  cancelado: "Cancelado/Devolvido",
 }
 
 const statusColors: Record<FreteStatus, string> = {
-  nao_recebido: "bg-gray-100 text-gray-800",
+  aguardando_entrega: "bg-gray-100 text-gray-800",
+  rejeitado_recebedor: "bg-red-100 text-red-800",
+  devolvido_cancelado: "bg-gray-100 text-gray-800",
+  aguardando_sefaz: "bg-blue-100 text-blue-800",
+  falha_sefaz: "bg-orange-100 text-orange-800",
   pagamento_pendente: "bg-amber-100 text-amber-800",
   pago: "bg-emerald-100 text-emerald-800",
-  rejeitado: "bg-red-100 text-red-800",
-  resolvido: "bg-blue-100 text-blue-800",
-  cancelado: "bg-gray-100 text-gray-800",
 }
 
-export default function HistoricoPage() {
+export default function FretesPage() {
   // Dados mock estaticos
   const fretes = MOCK_FRETES
 
@@ -52,7 +54,7 @@ export default function HistoricoPage() {
 
   const filteredFretes = useMemo(() => {
     return fretes.filter((frete) => {
-      // Filter by search query (last 4 digits of chave)
+      // Filter by search query (last 6 digits of chave)
       if (searchQuery && !frete.chaveAcesso.includes(searchQuery)) {
         return false
       }
@@ -70,7 +72,7 @@ export default function HistoricoPage() {
     <div>
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Historico Completo</h1>
+        <h1 className="text-2xl font-bold">Fretes</h1>
         <p className="text-muted-foreground">
           {filteredFretes.length} de {fretes.length} frete(s)
         </p>
@@ -92,18 +94,19 @@ export default function HistoricoPage() {
             value={statusFilter}
             onValueChange={(value) => setStatusFilter(value as FreteStatus | "all")}
           >
-            <SelectTrigger className="w-full sm:w-56">
+            <SelectTrigger className="w-full sm:w-64">
               <Filter className="mr-2 h-4 w-4" />
               <SelectValue placeholder="Filtrar por status" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os Status</SelectItem>
-              <SelectItem value="nao_recebido">Nao Recebido</SelectItem>
+              <SelectItem value="aguardando_entrega">Aguardando Entrega</SelectItem>
+              <SelectItem value="rejeitado_recebedor">Rejeitado pelo Recebedor</SelectItem>
+              <SelectItem value="devolvido_cancelado">Devolvido/Cancelado</SelectItem>
+              <SelectItem value="aguardando_sefaz">Aguardando Sefaz</SelectItem>
+              <SelectItem value="falha_sefaz">Falha no Sefaz</SelectItem>
               <SelectItem value="pagamento_pendente">Pagamento Pendente</SelectItem>
               <SelectItem value="pago">Pago</SelectItem>
-              <SelectItem value="rejeitado">Rejeitado</SelectItem>
-              <SelectItem value="resolvido">Resolvido</SelectItem>
-              <SelectItem value="cancelado">Cancelado/Devolvido</SelectItem>
             </SelectContent>
           </Select>
           {(searchQuery || statusFilter !== "all") && (
@@ -154,7 +157,7 @@ export default function HistoricoPage() {
                         </TableCell>
                         <TableCell className="font-mono">
                           ...
-                          <strong>{frete.chaveAcesso.slice(-4)}</strong>
+                          <strong>{frete.chaveAcesso.slice(-6)}</strong>
                         </TableCell>
                         <TableCell>{formatarData(frete.dataEmissao)}</TableCell>
                         <TableCell className="font-medium">

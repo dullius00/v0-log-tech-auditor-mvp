@@ -57,7 +57,7 @@ const MOCK_FRETE_UNICO: Frete = {
   dataEmissao: "2024-05-10",
   placaVeiculo: "ABC1D23",
   transportadora: "EXPRESSO RODOVIARIO NORTE",
-  status: "nao_recebido",
+  status: "aguardando_entrega",
 }
 
 const MOCK_FRETES_DUPLICADOS: Frete[] = [
@@ -68,7 +68,7 @@ const MOCK_FRETES_DUPLICADOS: Frete[] = [
     dataEmissao: "2024-05-08",
     placaVeiculo: "XYZ9A87",
     transportadora: "NORTE SUL TRANSPORTES",
-    status: "nao_recebido",
+    status: "aguardando_entrega",
   },
   {
     id: "MOCK003",
@@ -77,7 +77,7 @@ const MOCK_FRETES_DUPLICADOS: Frete[] = [
     dataEmissao: "2024-05-09",
     placaVeiculo: "DEF4G56",
     transportadora: "CARGA SEGURA LTDA",
-    status: "nao_recebido",
+    status: "aguardando_entrega",
   },
   {
     id: "MOCK004",
@@ -86,7 +86,7 @@ const MOCK_FRETES_DUPLICADOS: Frete[] = [
     dataEmissao: "2024-05-10",
     placaVeiculo: "GHI7J89",
     transportadora: "TRANSLOG EXPRESS",
-    status: "nao_recebido",
+    status: "aguardando_entrega",
   },
 ]
 
@@ -331,9 +331,7 @@ export default function RecebedorHome() {
                   <div className="flex justify-between border-b pb-2">
                     <span className="text-muted-foreground">Chave de Acesso</span>
                     <span className="font-mono text-right">
-                      {frete.chaveAcesso.slice(0, 22)}
-                      <br />
-                      {frete.chaveAcesso.slice(22)}
+                      {frete.chaveAcesso.slice(0, 4)}...<strong>{frete.chaveAcesso.slice(-6)}</strong>
                     </span>
                   </div>
                   <div className="flex justify-between border-b pb-2">
@@ -389,9 +387,7 @@ export default function RecebedorHome() {
                 <div className="flex justify-between border-b pb-2">
                   <span className="text-muted-foreground">Chave de Acesso</span>
                   <span className="font-mono text-right">
-                    {selectedFrete.chaveAcesso.slice(0, 22)}
-                    <br />
-                    {selectedFrete.chaveAcesso.slice(22)}
+                    {selectedFrete.chaveAcesso.slice(0, 4)}...<strong>{selectedFrete.chaveAcesso.slice(-6)}</strong>
                   </span>
                 </div>
                 <div className="flex justify-between border-b pb-2">

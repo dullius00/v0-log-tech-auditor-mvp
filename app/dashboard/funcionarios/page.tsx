@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { Plus, Trash2, Sparkles, Users } from "lucide-react"
+import { useState, useMemo } from "react"
+import { Plus, Trash2, Sparkles, Users, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -44,12 +44,31 @@ import {
 import { MOCK_FUNCIONARIOS } from "@/lib/mock-data"
 import type { Funcionario } from "@/lib/types"
 
+// Funcao para aplicar mascara de CPF enquanto digita
+function aplicarMascaraCPF(valor: string): string {
+  // Remove tudo que nao e digito
+  const apenasDigitos = valor.replace(/\D/g, "").slice(0, 11)
+  
+  // Aplica a mascara progressivamente
+  if (apenasDigitos.length <= 3) {
+    return apenasDigitos
+  }
+  if (apenasDigitos.length <= 6) {
+    return `${apenasDigitos.slice(0, 3)}.${apenasDigitos.slice(3)}`
+  }
+  if (apenasDigitos.length <= 9) {
+    return `${apenasDigitos.slice(0, 3)}.${apenasDigitos.slice(3, 6)}.${apenasDigitos.slice(6)}`
+  }
+  return `${apenasDigitos.slice(0, 3)}.${apenasDigitos.slice(3, 6)}.${apenasDigitos.slice(6, 9)}-${apenasDigitos.slice(9)}`
+}
+
 export default function FuncionariosPage() {
   // Dados mock estaticos - apenas para exibicao
   const funcionarios = MOCK_FUNCIONARIOS
 
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [funcionarioToRemove, setFuncionarioToRemove] = useState<Funcionario | null>(null)
+  const [searchQuery, setSearchQuery] = useState("")
 
   // Form state
   const [nome, setNome] = useState("")
@@ -58,10 +77,27 @@ export default function FuncionariosPage() {
   const [senha, setSenha] = useState("")
   const [aceiteResponsabilidade, setAceiteResponsabilidade] = useState(false)
 
+  // Filtrar funcionarios por nome ou CPF
+  const filteredFuncionarios = useMemo(() => {
+    if (!searchQuery.trim()) return funcionarios
+
+    const query = searchQuery.toLowerCase().replace(/\D/g, "")
+    const queryText = searchQuery.toLowerCase()
+
+    return funcionarios.filter((func) => {
+      const nomeCompleto = `${func.nome} ${func.sobrenome}`.toLowerCase()
+      const cpfNumeros = func.cpf.replace(/\D/g, "")
+
+      // Busca por nome ou CPF
+      return nomeCompleto.includes(queryText) || cpfNumeros.includes(query)
+    })
+  }, [funcionarios, searchQuery])
+
   const gerarDadosAleatorios = () => {
     setNome(gerarNome())
     setSobrenome(gerarSobrenome())
-    setCpf(gerarCPF())
+    const cpfGerado = gerarCPF()
+    setCpf(aplicarMascaraCPF(cpfGerado))
     setSenha(Math.random().toString(36).slice(-8))
   }
 
@@ -71,6 +107,10 @@ export default function FuncionariosPage() {
     setCpf("")
     setSenha("")
     setAceiteResponsabilidade(false)
+  }
+
+  const handleCPFChange = (valor: string) => {
+    setCpf(aplicarMascaraCPF(valor))
   }
 
   // Apenas feedback visual - sem persistencia real
@@ -99,7 +139,7 @@ export default function FuncionariosPage() {
         <div>
           <h1 className="text-2xl font-bold">Gestao de Funcionarios</h1>
           <p className="text-muted-foreground">
-            {funcionarios.length} funcionario(s) cadastrado(s)
+            {filteredFuncionarios.length} de {funcionarios.length} funcionario(s)
           </p>
         </div>
 
@@ -141,7 +181,7 @@ export default function FuncionariosPage() {
                 <Input
                   placeholder="000.000.000-00"
                   value={cpf}
-                  onChange={(e) => setCpf(e.target.value.replace(/\D/g, "").slice(0, 11))}
+                  onChange={(e) => handleCPFChange(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
@@ -182,8 +222,23 @@ export default function FuncionariosPage() {
         </Dialog>
       </div>
 
+      {/* Search */}
+      <Card className="mb-6">
+        <CardContent className="pt-6">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por nome ou CPF..."
+              className="pl-9"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Table */}
-      {funcionarios.length > 0 ? (
+      {filteredFuncionarios.length > 0 ? (
         <Card>
           <CardContent className="p-0">
             <Table>
@@ -195,7 +250,7 @@ export default function FuncionariosPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {funcionarios.map((func) => (
+                {filteredFuncionarios.map((func) => (
                   <TableRow key={func.id}>
                     <TableCell className="font-medium">
                       {func.nome} {func.sobrenome}
@@ -217,7 +272,7 @@ export default function FuncionariosPage() {
             </Table>
           </CardContent>
         </Card>
-      ) : (
+      ) : funcionarios.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Users className="mb-4 h-12 w-12 text-muted-foreground" />
@@ -229,6 +284,16 @@ export default function FuncionariosPage() {
               <Plus className="mr-2 h-4 w-4" />
               Cadastrar Funcionario
             </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <Search className="mb-4 h-12 w-12 text-muted-foreground" />
+            <h3 className="mb-2 text-lg font-semibold">Nenhum funcionario encontrado</h3>
+            <p className="text-center text-sm text-muted-foreground">
+              Tente ajustar os termos de busca.
+            </p>
           </CardContent>
         </Card>
       )}

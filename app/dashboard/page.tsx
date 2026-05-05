@@ -4,26 +4,17 @@ import { useState } from "react"
 import {
   CreditCard,
   AlertTriangle,
-  CheckCircle,
-  Plus,
   Truck,
-  Sparkles,
   Package,
+  Wifi,
+  WifiOff,
+  TrendingUp,
+  PiggyBank,
+  Gauge,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,90 +25,76 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { toast } from "sonner"
 import {
   formatarValor,
   formatarData,
   formatarDataHora,
-  gerarChaveAcesso,
-  gerarPlaca,
-  gerarValor,
-  gerarDataEmissao,
-  gerarTransportadora,
 } from "@/lib/data-generators"
 import type { Frete, FreteStatus } from "@/lib/types"
-import { MOCK_FRETES, MOCK_DASHBOARD_STATS } from "@/lib/mock-data"
+import {
+  MOCK_FRETES,
+  MOCK_DASHBOARD_STATS,
+  MOCK_FRETES_DIARIOS,
+  MOCK_PLANO,
+  MOCK_TOTAL_FRETES_HISTORICO,
+} from "@/lib/mock-data"
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts"
 
-type ViewMode = "overview" | "pendentes" | "rejeitados" | "recebidos"
+type ViewMode = "overview" | "pendentes" | "rejeitados" | "falha_sefaz"
 
 const statusLabels: Record<FreteStatus, string> = {
-  nao_recebido: "Nao Recebido",
+  aguardando_entrega: "Aguardando Entrega",
+  rejeitado_recebedor: "Rejeitado pelo Recebedor",
+  devolvido_cancelado: "Devolvido/Cancelado",
+  aguardando_sefaz: "Aguardando Sefaz",
+  falha_sefaz: "Falha no Sefaz",
   pagamento_pendente: "Pagamento Pendente",
   pago: "Pago",
-  rejeitado: "Rejeitado",
-  resolvido: "Resolvido",
-  cancelado: "Cancelado/Devolvido",
 }
 
 const statusColors: Record<FreteStatus, string> = {
-  nao_recebido: "bg-gray-100 text-gray-800",
+  aguardando_entrega: "bg-gray-100 text-gray-800",
+  rejeitado_recebedor: "bg-red-100 text-red-800",
+  devolvido_cancelado: "bg-gray-100 text-gray-800",
+  aguardando_sefaz: "bg-blue-100 text-blue-800",
+  falha_sefaz: "bg-orange-100 text-orange-800",
   pagamento_pendente: "bg-amber-100 text-amber-800",
   pago: "bg-emerald-100 text-emerald-800",
-  rejeitado: "bg-red-100 text-red-800",
-  resolvido: "bg-blue-100 text-blue-800",
-  cancelado: "bg-gray-100 text-gray-800",
 }
 
 export default function Dashboard() {
   const [viewMode, setViewMode] = useState<ViewMode>("overview")
-  const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [selectedFrete, setSelectedFrete] = useState<Frete | null>(null)
   const [confirmAction, setConfirmAction] = useState<"pagar" | "resolver" | "cancelar" | null>(null)
-
-  // Form state
-  const [chaveAcesso, setChaveAcesso] = useState("")
-  const [valor, setValor] = useState("")
-  const [dataEmissao, setDataEmissao] = useState("")
-  const [placaVeiculo, setPlacaVeiculo] = useState("")
-  const [transportadora, setTransportadora] = useState("")
+  const [sefazConectado, setSefazConectado] = useState(true)
 
   // Dados mock estaticos
-  const { pagamentosPendentes, fretesRejeitados, recebidosHoje } = MOCK_DASHBOARD_STATS
+  const { pagamentosPendentes, fretesRejeitados, falhaSefaz } = MOCK_DASHBOARD_STATS
 
-  const gerarDadosAleatorios = () => {
-    setChaveAcesso(gerarChaveAcesso())
-    setValor(gerarValor().toFixed(2).replace(".", ","))
-    setDataEmissao(gerarDataEmissao())
-    setPlacaVeiculo(gerarPlaca())
-    setTransportadora(gerarTransportadora())
-  }
+  // Calculo de economia (R$0,50 por frete processado historico)
+  const economiaGerada = MOCK_TOTAL_FRETES_HISTORICO * 0.5
 
-  // Apenas feedback visual - sem persistencia real
-  const handleRegistrar = () => {
-    toast.success("Frete cadastrado com sucesso!", {
-      description: `Chave: ...${chaveAcesso.slice(-4)}`,
-    })
+  // Dados do grafico
+  const dadosGrafico = MOCK_FRETES_DIARIOS.map((item) => ({
+    dia: `${item.dia}`,
+    fretes: item.quantidade,
+  }))
 
-    // Reset form
-    setChaveAcesso("")
-    setValor("")
-    setDataEmissao("")
-    setPlacaVeiculo("")
-    setTransportadora("")
-    setIsRegisterOpen(false)
-  }
+  // Total de fretes no mes
+  const totalFretesMes = MOCK_FRETES_DIARIOS.reduce((acc, item) => acc + item.quantidade, 0)
 
   // Apenas feedback visual - sem persistencia real
   const handleConfirmarPagamento = () => {
     toast.success("Pagamento confirmado!", {
-      description: `Frete ...${selectedFrete?.chaveAcesso.slice(-4)} marcado como pago.`,
+      description: `Frete ...${selectedFrete?.chaveAcesso.slice(-6)} marcado como pago.`,
     })
     setSelectedFrete(null)
     setConfirmAction(null)
@@ -141,16 +118,21 @@ export default function Dashboard() {
     setConfirmAction(null)
   }
 
+  const toggleSefaz = () => {
+    setSefazConectado(!sefazConectado)
+    toast.info(sefazConectado ? "SEFAZ desconectado" : "SEFAZ conectado", {
+      description: "Status de conexao alterado para simulacao.",
+    })
+  }
+
   const getFilteredFretes = () => {
     switch (viewMode) {
       case "pendentes":
         return MOCK_FRETES.filter((f) => f.status === "pagamento_pendente")
       case "rejeitados":
-        return MOCK_FRETES.filter((f) => f.status === "rejeitado")
-      case "recebidos":
-        return MOCK_FRETES.filter((f) => 
-          f.status === "pagamento_pendente" || f.status === "pago" || f.status === "rejeitado"
-        ).slice(0, 3)
+        return MOCK_FRETES.filter((f) => f.status === "rejeitado_recebedor")
+      case "falha_sefaz":
+        return MOCK_FRETES.filter((f) => f.status === "falha_sefaz")
       default:
         return []
     }
@@ -180,7 +162,7 @@ export default function Dashboard() {
               <span className="text-muted-foreground">Chave de Acesso</span>
               <span className="font-mono">
                 ...
-                <strong>{frete.chaveAcesso.slice(-4)}</strong>
+                <strong>{frete.chaveAcesso.slice(-6)}</strong>
               </span>
             </div>
             <div className="flex justify-between">
@@ -197,7 +179,7 @@ export default function Dashboard() {
                 {formatarDataHora(frete.recebidoEm)}
               </div>
             )}
-            {frete.status === "rejeitado" && frete.descricaoErro && (
+            {frete.status === "rejeitado_recebedor" && frete.descricaoErro && (
               <div className="mt-2 rounded bg-red-50 p-2 text-xs text-red-800">
                 <strong>Motivo:</strong> {frete.descricaoErro}
               </div>
@@ -218,7 +200,7 @@ export default function Dashboard() {
                 Confirmar Pagamento
               </Button>
             )}
-            {frete.status === "rejeitado" && (
+            {frete.status === "rejeitado_recebedor" && (
               <>
                 <Button
                   size="sm"
@@ -244,6 +226,20 @@ export default function Dashboard() {
                 </Button>
               </>
             )}
+            {frete.status === "falha_sefaz" && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="flex-1"
+                onClick={() => {
+                  toast.info("Tentando reconectar ao SEFAZ...", {
+                    description: "Aguarde enquanto verificamos a conexao.",
+                  })
+                }}
+              >
+                Tentar Novamente
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -259,7 +255,7 @@ export default function Dashboard() {
             {viewMode === "overview" && "Visao Geral"}
             {viewMode === "pendentes" && "Pagamentos Pendentes"}
             {viewMode === "rejeitados" && "Fretes Rejeitados"}
-            {viewMode === "recebidos" && "Recebidos Hoje"}
+            {viewMode === "falha_sefaz" && "Falha no SEFAZ"}
           </h1>
           <p className="text-muted-foreground">
             {viewMode === "overview"
@@ -268,103 +264,47 @@ export default function Dashboard() {
           </p>
         </div>
 
-        {viewMode !== "overview" ? (
+        {viewMode !== "overview" && (
           <Button variant="outline" onClick={() => setViewMode("overview")}>
             Voltar
           </Button>
-        ) : (
-          <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
-            <DialogTrigger asChild>
-              <Button className="gap-2">
-                <Plus className="h-4 w-4" />
-                Registrar Frete
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>Registrar Novo Frete</DialogTitle>
-                <DialogDescription>
-                  Cadastre um novo frete no sistema para recebimento.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Chave de Acesso</Label>
-                  <Input
-                    placeholder="44 digitos da chave"
-                    value={chaveAcesso}
-                    onChange={(e) => setChaveAcesso(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Valor (R$)</Label>
-                  <Input
-                    placeholder="0,00"
-                    value={valor}
-                    onChange={(e) => setValor(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Data de Emissao</Label>
-                  <Select value={dataEmissao} onValueChange={setDataEmissao}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Array.from({ length: 30 }).map((_, i) => {
-                        const date = new Date()
-                        date.setDate(date.getDate() - i)
-                        const dateStr = date.toISOString().split("T")[0]
-                        const formattedDate = date.toLocaleDateString("pt-BR")
-                        return (
-                          <SelectItem key={dateStr} value={dateStr}>
-                            {formattedDate}
-                          </SelectItem>
-                        )
-                      })}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Placa do Veiculo</Label>
-                  <Input
-                    placeholder="EX: ABC1D23"
-                    value={placaVeiculo}
-                    onChange={(e) => setPlacaVeiculo(e.target.value.toUpperCase())}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Transportadora</Label>
-                  <Input
-                    placeholder="NOME DA TRANSPORTADORA"
-                    value={transportadora}
-                    onChange={(e) => setTransportadora(e.target.value.toUpperCase())}
-                  />
-                </div>
-              </div>
-              <DialogFooter className="flex-col gap-2 sm:flex-col">
-                <Button variant="outline" className="gap-2" onClick={gerarDadosAleatorios}>
-                  <Sparkles className="h-4 w-4" />
-                  Gerar Dados Aleatorios
-                </Button>
-                <Button
-                  onClick={handleRegistrar}
-                  disabled={
-                    !chaveAcesso || !valor || !dataEmissao || !placaVeiculo || !transportadora
-                  }
-                >
-                  Salvar Frete
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
         )}
       </div>
 
       {/* Overview Cards */}
       {viewMode === "overview" && (
         <>
-          <div className="mb-6 grid gap-4 sm:grid-cols-3">
+          {/* Stats Row */}
+          <div className="mb-6 grid gap-4 sm:grid-cols-4">
+            {/* SEFAZ Status Card */}
+            <Card
+              className="cursor-pointer transition-all hover:shadow-md"
+              onClick={toggleSefaz}
+            >
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Status SEFAZ
+                </CardTitle>
+                {sefazConectado ? (
+                  <Wifi className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <WifiOff className="h-4 w-4 text-red-600" />
+                )}
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`h-3 w-3 rounded-full ${
+                      sefazConectado ? "bg-emerald-500" : "bg-red-500"
+                    }`}
+                  />
+                  <span className="text-lg font-semibold">
+                    {sefazConectado ? "Conectado" : "Desconectado"}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+
             <Card
               className="cursor-pointer transition-all hover:border-primary hover:shadow-md"
               onClick={() => setViewMode("pendentes")}
@@ -397,18 +337,116 @@ export default function Dashboard() {
 
             <Card
               className="cursor-pointer transition-all hover:border-primary hover:shadow-md"
-              onClick={() => setViewMode("recebidos")}
+              onClick={() => setViewMode("falha_sefaz")}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Recebidos Hoje
+                  Falha no SEFAZ
                 </CardTitle>
-                <CheckCircle className="h-4 w-4 text-emerald-600" />
+                <WifiOff className="h-4 w-4 text-orange-600" />
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-bold">{recebidosHoje}</p>
+                <p className="text-3xl font-bold">{falhaSefaz}</p>
               </CardContent>
             </Card>
+          </div>
+
+          {/* Detalhes do Plano - Grid Assimetrico */}
+          <div className="mb-6">
+            <h2 className="mb-4 text-lg font-semibold">Detalhes do Plano</h2>
+            <div className="grid gap-4 lg:grid-cols-3">
+              {/* Card Grande - Grafico (lado esquerdo, ocupa 2 colunas em lg) */}
+              <Card className="lg:col-span-2">
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="flex items-center gap-2 text-base font-medium">
+                    <TrendingUp className="h-5 w-5 text-primary" />
+                    Fretes Processados No Mes
+                  </CardTitle>
+                  <span className="text-2xl font-bold">{totalFretesMes}</span>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-48">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={dadosGrafico}>
+                        <XAxis
+                          dataKey="dia"
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <YAxis
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          allowDecimals={false}
+                        />
+                        <Tooltip
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              return (
+                                <div className="rounded-lg border bg-background p-2 shadow-sm">
+                                  <p className="text-sm font-medium">
+                                    Dia {payload[0].payload.dia}
+                                  </p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {payload[0].value} frete(s)
+                                  </p>
+                                </div>
+                              )
+                            }
+                            return null
+                          }}
+                        />
+                        <Bar
+                          dataKey="fretes"
+                          fill="hsl(var(--primary))"
+                          radius={[4, 4, 0, 0]}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Cards Empilhados (lado direito) */}
+              <div className="flex flex-col gap-4">
+                {/* Economia Gerada */}
+                <Card className="flex-1">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <CardTitle className="flex items-center gap-2 text-base font-medium">
+                      <PiggyBank className="h-5 w-5 text-emerald-600" />
+                      Economia Gerada
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-3xl font-bold text-emerald-600">
+                      {formatarValor(economiaGerada)}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Total poupado com {MOCK_TOTAL_FRETES_HISTORICO} fretes processados
+                    </p>
+                  </CardContent>
+                </Card>
+
+                {/* Franquia do Plano */}
+                <Card className="flex-1">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <CardTitle className="flex items-center gap-2 text-base font-medium">
+                      <Gauge className="h-5 w-5 text-blue-600" />
+                      Franquia do Plano:
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-4xl font-bold text-blue-600">
+                      {MOCK_PLANO.fretesDisponiveis}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Uso: {MOCK_PLANO.fretesUsados}/{MOCK_PLANO.franquiaTotal}
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
           </div>
 
           {/* Empty state - nunca mostra pois temos mock data */}
@@ -420,10 +458,6 @@ export default function Dashboard() {
                 <p className="mb-4 text-center text-sm text-muted-foreground">
                   Comece registrando um novo frete para acompanhar as entregas.
                 </p>
-                <Button onClick={() => setIsRegisterOpen(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Registrar Frete
-                </Button>
               </CardContent>
             </Card>
           )}
