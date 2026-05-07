@@ -8,7 +8,7 @@ import {
   Package,
   WifiOff,
   TrendingUp,
-  PiggyBank,
+  Timer,
   Gauge,
   SearchX,
   Loader2,
@@ -85,8 +85,11 @@ export default function Dashboard() {
   // Dados mock estaticos
   const { pagamentosPendentes, fretesRejeitados, falhaSefaz } = MOCK_DASHBOARD_STATS
 
-  // Calculo de economia (R$0,50 por frete processado historico)
-  const economiaGerada = MOCK_TOTAL_FRETES_HISTORICO * 0.5
+  // Calculo de tempo poupado (1.5 minutos por frete processado)
+  const totalFretesProcessados = 523
+  const totalMinutosPoupados = totalFretesProcessados * 1.5
+  const horasPoupadas = Math.floor(totalMinutosPoupados / 60)
+  const minutosPoupados = Math.round(totalMinutosPoupados % 60)
 
   // Dados do grafico
   const dadosGrafico = MOCK_FRETES_DIARIOS.map((item) => ({
@@ -476,20 +479,20 @@ export default function Dashboard() {
 
               {/* Cards Empilhados (lado direito) */}
               <div className="flex flex-col gap-4">
-                {/* Economia Gerada */}
+                {/* Tempo Poupado */}
                 <Card className="flex-1">
                   <CardHeader className="flex flex-row items-center justify-between pb-2">
                     <CardTitle className="flex items-center gap-2 text-base font-medium">
-                      <PiggyBank className="h-5 w-5 text-emerald-600" />
-                      Economia Gerada
+                      <Timer className="h-5 w-5 text-emerald-600" />
+                      Tempo Poupado
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <p className="text-3xl font-bold text-emerald-600">
-                      {formatarValor(economiaGerada)}
+                      {horasPoupadas}h {minutosPoupados.toString().padStart(2, "0")}min
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Total poupado com {MOCK_TOTAL_FRETES_HISTORICO} fretes processados
+                      Tempo salvo em {totalFretesProcessados} fretes processados
                     </p>
                   </CardContent>
                 </Card>
