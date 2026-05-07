@@ -254,14 +254,14 @@ export default function RecebedorHome() {
                     setHasSearched(false)
                     setShowNotFound(false)
                   }}
-                  className="pr-12 text-center text-lg tracking-widest"
+                  className="pr-16 text-center text-lg tracking-widest"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleSearch()
                   }}
                 />
                 <button
                   type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 rounded-md px-1.5 py-1 text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700"
                   onClick={() => {
                     toast.info("Abrindo a camera do dispositivo...", {
                       duration: 2000,
@@ -269,7 +269,8 @@ export default function RecebedorHome() {
                   }}
                   aria-label="Escanear codigo de barras"
                 >
-                  <ScanBarcode className="h-5 w-5" />
+                  <ScanBarcode className="h-4 w-4" />
+                  <span className="text-xs font-medium">Ler</span>
                 </button>
               </div>
               <p className="text-xs text-muted-foreground">
