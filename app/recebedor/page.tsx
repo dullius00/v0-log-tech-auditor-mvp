@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   SearchX,
+  ScanBarcode,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -238,24 +239,39 @@ export default function RecebedorHome() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label>Ultimos 6 Digitos da Chave de Acesso</Label>
-              <Input
-                ref={inputRef}
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={6}
-                placeholder="Ex: 123456"
-                value={searchValue}
-                onChange={(e) => {
-                  setSearchValue(e.target.value.replace(/\D/g, ""))
-                  setHasSearched(false)
-                  setShowNotFound(false)
-                }}
-                className="text-center text-lg tracking-widest"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleSearch()
-                }}
-              />
+              <div className="relative">
+                <Input
+                  ref={inputRef}
+                  autoFocus
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  placeholder="Ex: 123456"
+                  value={searchValue}
+                  onChange={(e) => {
+                    setSearchValue(e.target.value.replace(/\D/g, ""))
+                    setHasSearched(false)
+                    setShowNotFound(false)
+                  }}
+                  className="pr-12 text-center text-lg tracking-widest"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleSearch()
+                  }}
+                />
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700"
+                  onClick={() => {
+                    toast.info("Abrindo a camera do dispositivo...", {
+                      duration: 2000,
+                    })
+                  }}
+                  aria-label="Escanear codigo de barras"
+                >
+                  <ScanBarcode className="h-5 w-5" />
+                </button>
+              </div>
               <p className="text-xs text-muted-foreground">
                 Dica: Digite 111111 para frete unico ou 222222 para duplicidade
               </p>
