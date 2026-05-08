@@ -52,15 +52,28 @@ const tiposErro = [
   { value: "erro_documento" as TipoErro, label: "Erro de Documento" },
 ]
 
-// Quick Tags para problemas comuns
-const quickTags = [
-  "Caixa Rasgada",
-  "Falta de Itens",
-  "Lacre Violado",
-  "Peso Abaixo",
-  "Produto Danificado",
-  "Embalagem Molhada",
-]
+// Mapeamento de Smart Tags por categoria de erro
+const smartTagsByCategory: Record<TipoErro, string[]> = {
+  peso_quantidade: [
+    "Peso abaixo do declarado",
+    "Falta de volume (caixas, paletes, cestos)",
+    "Falta de itens internos",
+    "Produto trocado/divergente",
+  ],
+  dano_fisico: [
+    "Caixas rasgadas/amassadas",
+    "Lacre violado",
+    "Produto quebrado/danificado",
+    "Vazamento",
+  ],
+  erro_documento: [
+    "Nota fiscal trocada",
+    "CNPJ/Razao social divergente",
+    "Endereco de entrega diferente",
+    "Valor da nota divergente",
+    "Falta DANFE fisico",
+  ],
+}
 
 // MOCK DATA para simulacao visual
 const MOCK_FRETE_UNICO: Frete = {
@@ -553,22 +566,24 @@ export default function RecebedorHome() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
-              {/* Quick Tags */}
-              <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">Problemas comuns (toque para adicionar):</Label>
-                <div className="flex flex-wrap gap-2">
-                  {quickTags.map((tag) => (
-                    <Badge
-                      key={tag}
-                      variant="outline"
-                      className="cursor-pointer transition-colors hover:bg-primary hover:text-primary-foreground"
-                      onClick={() => handleAddQuickTag(tag)}
-                    >
-                      {tag}
-                    </Badge>
-                  ))}
+              {/* Smart Tags dinamicas por categoria */}
+              {selectedTipoErro && (
+                <div className="space-y-2">
+                  <Label className="text-sm text-muted-foreground">Problemas comuns (toque para adicionar):</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {smartTagsByCategory[selectedTipoErro].map((tag) => (
+                      <Badge
+                        key={tag}
+                        variant="outline"
+                        className="cursor-pointer transition-colors hover:bg-primary hover:text-primary-foreground"
+                        onClick={() => handleAddQuickTag(tag)}
+                      >
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="space-y-2">
                 <Label>Breve descricao do problema</Label>
