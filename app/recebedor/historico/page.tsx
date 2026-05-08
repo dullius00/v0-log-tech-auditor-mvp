@@ -8,48 +8,39 @@ import type { Frete } from "@/lib/types"
 
 // Dados mock estaticos para exibicao do historico do recebedor
 // Status permitidos: 'validado' ou 'rejeitado'
+// 15 registros com horarios entre 06:00 e 22:00
 type FreteHistorico = Frete & { time: string }
 
-const MOCK_FRETES_HOJE: FreteHistorico[] = [
-  {
-    id: "FRT101",
-    chaveAcesso: "35240512345678901234567890123456789011111",
-    valor: 2850.75,
-    dataEmissao: "2024-05-10",
-    placaVeiculo: "ABC1D23",
-    transportadora: "EXPRESSO RODOVIARIO NORTE",
-    status: "validado",
-    recebidoPor: "Joao Silva",
-    recebidoEm: new Date().toISOString(),
-    time: "14:32",
-  },
-  {
-    id: "FRT102",
-    chaveAcesso: "35240598765432109876543210987654321022222",
-    valor: 3200.0,
-    dataEmissao: "2024-05-09",
-    placaVeiculo: "XYZ9A87",
-    transportadora: "NORTE SUL TRANSPORTES",
-    status: "validado",
-    recebidoPor: "Joao Silva",
-    recebidoEm: new Date().toISOString(),
-    time: "10:15",
-  },
-  {
-    id: "FRT103",
-    chaveAcesso: "35240511111111111111111111111111111133333",
-    valor: 1500.5,
-    dataEmissao: "2024-05-08",
-    placaVeiculo: "DEF4G56",
-    transportadora: "CARGA SEGURA LTDA",
-    status: "rejeitado",
-    recebidoPor: "Joao Silva",
-    recebidoEm: new Date().toISOString(),
-    time: "09:47",
-    tipoErro: "dano_fisico",
-    descricaoErro: "Caixa amassada",
-  },
+const transportadoras = [
+  "EXPRESSO RODOVIARIO NORTE", "NORTE SUL TRANSPORTES", "CARGA SEGURA LTDA",
+  "TRANSLOG EXPRESS", "RAPIDO SUL CARGAS", "BRASIL FRETE LTDA",
+  "LOGISTICA NACIONAL", "TRANS BRASIL CARGAS"
 ]
+
+const placas = [
+  "ABC1D23", "XYZ9A87", "DEF4G56", "GHI7J89", "JKL0M12",
+  "NOP3Q45", "RST6U78", "VWX9Y01", "BCD2E34", "FGH5I67"
+]
+
+const horarios = [
+  "06:15", "07:42", "08:30", "09:18", "10:05",
+  "11:47", "13:22", "14:56", "15:33", "16:40",
+  "17:25", "18:10", "19:45", "20:38", "21:52"
+]
+
+const MOCK_FRETES_HOJE: FreteHistorico[] = Array.from({ length: 15 }, (_, i) => ({
+  id: `FRT${String(101 + i).padStart(3, "0")}`,
+  chaveAcesso: `3524051234567890123456789012345678901${String(i + 10000).slice(-5)}`,
+  valor: Math.round((800 + Math.random() * 8000) * 100) / 100,
+  dataEmissao: "2024-05-10",
+  placaVeiculo: placas[i % placas.length],
+  transportadora: transportadoras[i % transportadoras.length],
+  status: i % 3 === 0 ? "rejeitado" : "validado",
+  recebidoPor: "Joao Silva",
+  recebidoEm: new Date().toISOString(),
+  time: horarios[i],
+  ...(i % 3 === 0 ? { tipoErro: "dano_fisico" as const, descricaoErro: "Produto danificado" } : {}),
+}))
 
 export default function HistoricoRecebedor() {
   const fretesValidados = MOCK_FRETES_HOJE.filter((f) => f.status === "validado")
