@@ -7,7 +7,10 @@ import { formatarValor } from "@/lib/data-generators"
 import type { Frete } from "@/lib/types"
 
 // Dados mock estaticos para exibicao do historico do recebedor
-const MOCK_FRETES_HOJE: Frete[] = [
+// Status permitidos: 'validado' ou 'rejeitado'
+type FreteHistorico = Frete & { time: string }
+
+const MOCK_FRETES_HOJE: FreteHistorico[] = [
   {
     id: "FRT101",
     chaveAcesso: "35240512345678901234567890123456789011111",
@@ -15,9 +18,10 @@ const MOCK_FRETES_HOJE: Frete[] = [
     dataEmissao: "2024-05-10",
     placaVeiculo: "ABC1D23",
     transportadora: "EXPRESSO RODOVIARIO NORTE",
-    status: "pagamento_pendente",
+    status: "validado",
     recebidoPor: "Joao Silva",
     recebidoEm: new Date().toISOString(),
+    time: "14:32",
   },
   {
     id: "FRT102",
@@ -26,9 +30,10 @@ const MOCK_FRETES_HOJE: Frete[] = [
     dataEmissao: "2024-05-09",
     placaVeiculo: "XYZ9A87",
     transportadora: "NORTE SUL TRANSPORTES",
-    status: "pagamento_pendente",
+    status: "validado",
     recebidoPor: "Joao Silva",
     recebidoEm: new Date().toISOString(),
+    time: "10:15",
   },
   {
     id: "FRT103",
@@ -40,26 +45,21 @@ const MOCK_FRETES_HOJE: Frete[] = [
     status: "rejeitado",
     recebidoPor: "Joao Silva",
     recebidoEm: new Date().toISOString(),
+    time: "09:47",
     tipoErro: "dano_fisico",
     descricaoErro: "Caixa amassada",
   },
 ]
 
 export default function HistoricoRecebedor() {
-  const fretesValidados = MOCK_FRETES_HOJE.filter((f) => f.status === "pagamento_pendente" || f.status === "pago")
+  const fretesValidados = MOCK_FRETES_HOJE.filter((f) => f.status === "validado")
   const fretesRejeitados = MOCK_FRETES_HOJE.filter((f) => f.status === "rejeitado")
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "pagamento_pendente":
-        return <Badge className="bg-amber-100 text-amber-700">Aguardando Pagamento</Badge>
-      case "pago":
-        return <Badge className="bg-emerald-100 text-emerald-700">Pago</Badge>
-      case "rejeitado":
-        return <Badge variant="destructive">Rejeitado</Badge>
-      default:
-        return <Badge variant="secondary">{status}</Badge>
+    if (status === "rejeitado") {
+      return <Badge variant="destructive">Rejeitado</Badge>
     }
+    return <Badge className="bg-emerald-100 text-emerald-700">Validado</Badge>
   }
 
   return (
@@ -122,6 +122,7 @@ export default function HistoricoRecebedor() {
                       <p className="text-sm text-muted-foreground">
                         ...<strong>{frete.chaveAcesso.slice(-6)}</strong> - {formatarValor(frete.valor)}
                       </p>
+                      <p className="text-xs text-muted-foreground">{frete.time}</p>
                     </div>
                   </div>
                   {getStatusBadge(frete.status)}
