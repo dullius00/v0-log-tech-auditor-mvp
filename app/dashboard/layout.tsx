@@ -7,6 +7,7 @@ import {
   Users,
   History,
   LogOut,
+  CreditCard,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -26,6 +27,7 @@ const menuItems = [
   { title: "Visao Geral", icon: LayoutDashboard, href: "/dashboard" },
   { title: "Funcionarios", icon: Users, href: "/dashboard/funcionarios" },
   { title: "Fretes", icon: History, href: "/dashboard/historico" },
+  { title: "Plano", icon: CreditCard, href: "/dashboard/plano" },
 ]
 
 export default function DashboardLayout({
