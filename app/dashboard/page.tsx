@@ -325,7 +325,7 @@ export default function Dashboard() {
   return (
     <div>
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold">
             {viewMode === "overview" && "Visao Geral"}
@@ -340,6 +340,24 @@ export default function Dashboard() {
           </p>
         </div>
 
+        {viewMode === "overview" && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-2"
+            onClick={toggleSefaz}
+          >
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                sefazConectado ? "bg-emerald-500" : "bg-red-500"
+              }`}
+            />
+            <span className="text-sm font-medium">
+              SEFAZ: {sefazConectado ? "Conectado" : "Desconectado"}
+            </span>
+          </Button>
+        )}
+
         {viewMode !== "overview" && (
           <Button variant="outline" onClick={() => {
             setViewMode("overview")
@@ -353,25 +371,6 @@ export default function Dashboard() {
       {/* Overview Cards */}
       {viewMode === "overview" && (
         <>
-          {/* SEFAZ Status Button (small, top right) */}
-          <div className="mb-4 flex justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              onClick={toggleSefaz}
-            >
-              <span
-                className={`h-2.5 w-2.5 rounded-full ${
-                  sefazConectado ? "bg-emerald-500" : "bg-red-500"
-                }`}
-              />
-              <span className="text-sm font-medium">
-                SEFAZ: {sefazConectado ? "Conectado" : "Desconectado"}
-              </span>
-            </Button>
-          </div>
-
           {/* Stats Row - 3 main cards */}
           <div className="mb-6 grid gap-4 sm:grid-cols-3">
             <Card
