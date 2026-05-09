@@ -130,14 +130,15 @@ export const MOCK_LOGS: LogEntry[] = [
   },
 ]
 
-// Dados do Dashboard (estatísticas hardcoded)
+// Dados do Dashboard (estatísticas baseadas nos 93 fretes mock)
+// 15 pagamento_pendente, 15 rejeitado_recebedor, 15 falha_sefaz
 export const MOCK_DASHBOARD_STATS = {
-  pagamentosPendentes: 2,
-  fretesRejeitados: 1,
-  falhaSefaz: 1,
-  totalFretes: 8,
-  valorTotalPendente: 5390.25,
-  valorTotalPago: 1250.0,
+  pagamentosPendentes: 15,
+  fretesRejeitados: 15,
+  falhaSefaz: 15,
+  totalFretes: 93,
+  valorTotalPendente: 45000.0,
+  valorTotalPago: 38500.0,
 }
 
 // Dados para o gráfico de fretes processados no mês (apenas dias com fretes)

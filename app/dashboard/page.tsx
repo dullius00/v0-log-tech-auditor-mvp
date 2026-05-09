@@ -323,9 +323,9 @@ export default function Dashboard() {
   }
 
   return (
-    <div>
+    <div className="flex h-full flex-col overflow-hidden">
       {/* Header */}
-      <div className="mb-6 flex items-start justify-between">
+      <div className="mb-4 flex shrink-0 items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold">
             {viewMode === "overview" && "Visao Geral"}
