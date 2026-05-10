@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { Search, Truck, Filter } from "lucide-react"
+import { Search, Truck, Filter, Calendar } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -51,12 +51,18 @@ export default function FretesPage() {
 
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<FreteStatus | "all">("all")
+  const [dateFilter, setDateFilter] = useState("")
 
   const filteredFretes = useMemo(() => {
     return fretes.filter((frete) => {
-      // Filter by search query (last 6 digits of chave)
-      if (searchQuery && !frete.chaveAcesso.includes(searchQuery)) {
-        return false
+      // Filter by search query (chave de acesso ou transportadora)
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase().trim()
+        const matchChave = frete.chaveAcesso.toLowerCase().includes(query)
+        const matchTransportadora = frete.transportadora.toLowerCase().includes(query)
+        if (!matchChave && !matchTransportadora) {
+          return false
+        }
       }
 
       // Filter by status
@@ -64,9 +70,17 @@ export default function FretesPage() {
         return false
       }
 
+      // Filter by date
+      if (dateFilter) {
+        const freteDate = new Date(frete.dataEmissao).toISOString().split("T")[0]
+        if (freteDate !== dateFilter) {
+          return false
+        }
+      }
+
       return true
     })
-  }, [fretes, searchQuery, statusFilter])
+  }, [fretes, searchQuery, statusFilter, dateFilter])
 
   return (
     <div>
@@ -80,21 +94,30 @@ export default function FretesPage() {
 
       {/* Filters */}
       <Card className="mb-6">
-        <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row">
-          <div className="relative flex-1">
+        <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:flex-wrap">
+          <div className="relative flex-1 sm:min-w-[200px]">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Buscar por Chave de Acesso..."
+              placeholder="Buscar por Chave ou Transportadora..."
               className="pl-9"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <div className="relative w-full sm:w-44">
+            <Calendar className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="date"
+              className="pl-9"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
             />
           </div>
           <Select
             value={statusFilter}
             onValueChange={(value) => setStatusFilter(value as FreteStatus | "all")}
           >
-            <SelectTrigger className="w-full sm:w-64">
+            <SelectTrigger className="w-full sm:w-56">
               <Filter className="mr-2 h-4 w-4" />
               <SelectValue placeholder="Filtrar por status" />
             </SelectTrigger>
@@ -109,12 +132,13 @@ export default function FretesPage() {
               <SelectItem value="pago">Pago</SelectItem>
             </SelectContent>
           </Select>
-          {(searchQuery || statusFilter !== "all") && (
+          {(searchQuery || statusFilter !== "all" || dateFilter) && (
             <Button
               variant="outline"
               onClick={() => {
                 setSearchQuery("")
                 setStatusFilter("all")
+                setDateFilter("")
               }}
             >
               Limpar Filtros
@@ -140,48 +164,52 @@ export default function FretesPage() {
                     <TableHead>Log</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
-                  {filteredFretes.map((frete) => {
-                    return (
-                      <TableRow key={frete.id}>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <div className="flex h-8 w-8 items-center justify-center rounded bg-muted">
-                              <Truck className="h-4 w-4" />
-                            </div>
-                            <span className="font-medium">{frete.placaVeiculo}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="max-w-32 truncate">
-                          {frete.transportadora}
-                        </TableCell>
-                        <TableCell className="font-mono">
-                          ...
-                          <strong>{frete.chaveAcesso.slice(-6)}</strong>
-                        </TableCell>
-                        <TableCell>{formatarData(frete.dataEmissao)}</TableCell>
-                        <TableCell className="font-medium">
-                          {formatarValor(frete.valor)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={statusColors[frete.status]}>
-                            {statusLabels[frete.status]}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="max-w-48 text-sm text-muted-foreground">
-                          {frete.recebidoPor && frete.recebidoEm && (
-                            <span>
-                              Recebido por: {frete.recebidoPor} em{" "}
-                              {formatarDataHora(frete.recebidoEm)}
-                            </span>
-                          )}
-                          {!frete.recebidoPor && <span>-</span>}
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
               </Table>
+              <div className="max-h-[320px] overflow-y-auto">
+                <Table>
+                  <TableBody>
+                    {filteredFretes.map((frete) => {
+                      return (
+                        <TableRow key={frete.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <div className="flex h-8 w-8 items-center justify-center rounded bg-muted">
+                                <Truck className="h-4 w-4" />
+                              </div>
+                              <span className="font-medium">{frete.placaVeiculo}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="max-w-32 truncate">
+                            {frete.transportadora}
+                          </TableCell>
+                          <TableCell className="font-mono">
+                            ...
+                            <strong>{frete.chaveAcesso.slice(-6)}</strong>
+                          </TableCell>
+                          <TableCell>{formatarData(frete.dataEmissao)}</TableCell>
+                          <TableCell className="font-medium">
+                            {formatarValor(frete.valor)}
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={statusColors[frete.status]}>
+                              {statusLabels[frete.status]}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="max-w-48 text-sm text-muted-foreground">
+                            {frete.recebidoPor && frete.recebidoEm && (
+                              <span>
+                                Recebido por: {frete.recebidoPor} em{" "}
+                                {formatarDataHora(frete.recebidoEm)}
+                              </span>
+                            )}
+                            {!frete.recebidoPor && <span>-</span>}
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
           </CardContent>
         </Card>
