@@ -559,7 +559,7 @@ export default function RecebedorHome() {
 
         {/* Error Details Dialog with Quick Tags */}
         <Dialog open={showErrorDetailsDialog} onOpenChange={setShowErrorDetailsDialog}>
-          <DialogContent>
+          <DialogContent className="top-[30%] translate-y-0 sm:top-[50%] sm:-translate-y-1/2">
             <DialogHeader>
               <DialogTitle>Descrever Problema</DialogTitle>
               <DialogDescription>
@@ -598,7 +598,7 @@ export default function RecebedorHome() {
 
               <Button
                 variant="outline"
-                className="w-full gap-2"
+                className="w-full gap-2 border-primary bg-primary/10 text-primary hover:bg-primary/20"
                 onClick={() => {
                   toast.info("Abrindo camera para capturar evidencia...", {
                     duration: 2000,
