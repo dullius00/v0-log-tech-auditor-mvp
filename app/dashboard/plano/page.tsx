@@ -304,6 +304,7 @@ export default function PlanoPage() {
                   <TableHead>Referencia</TableHead>
                   <TableHead>Valor</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Consumo</TableHead>
                   <TableHead className="text-right">Detalhes</TableHead>
                 </TableRow>
               </TableHeader>
@@ -318,11 +319,14 @@ export default function PlanoPage() {
                       )}
                     </TableCell>
                     <TableCell>{getStatusBadge(fatura.status)}</TableCell>
+                    <TableCell className="text-sm">
+                      Franquia + {fatura.excedentes ?? 0} Excedentes
+                    </TableCell>
                     <TableCell className="text-right text-sm text-muted-foreground">
                       {fatura.dataPagamento && `Pago em ${new Date(fatura.dataPagamento).toLocaleDateString("pt-BR")}`}
                       {fatura.dataVencimento && `Vence em ${new Date(fatura.dataVencimento).toLocaleDateString("pt-BR")}`}
-                      {fatura.excedentes && ` (+${fatura.excedentes} excedentes)`}
                       {fatura.provisorio && "Ciclo atual"}
+                      {!fatura.dataPagamento && !fatura.dataVencimento && !fatura.provisorio && "Assinatura Enterprise Ouro"}
                     </TableCell>
                   </TableRow>
                 ))}
