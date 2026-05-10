@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   SearchX,
   ScanBarcode,
+  Camera,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -594,6 +595,19 @@ export default function RecebedorHome() {
                   rows={4}
                 />
               </div>
+
+              <Button
+                variant="outline"
+                className="w-full gap-2"
+                onClick={() => {
+                  toast.info("Abrindo camera para capturar evidencia...", {
+                    duration: 2000,
+                  })
+                }}
+              >
+                <Camera className="h-4 w-4" />
+                Anexar Imagem/Video
+              </Button>
             </div>
             <DialogFooter>
               <Button
