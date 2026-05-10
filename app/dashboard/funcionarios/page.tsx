@@ -81,15 +81,22 @@ export default function FuncionariosPage() {
   const filteredFuncionarios = useMemo(() => {
     if (!searchQuery.trim()) return funcionarios
 
-    const query = searchQuery.toLowerCase().replace(/\D/g, "")
-    const queryText = searchQuery.toLowerCase()
+    const queryText = searchQuery.toLowerCase().trim()
+    const queryDigits = searchQuery.replace(/\D/g, "")
 
     return funcionarios.filter((func) => {
       const nomeCompleto = `${func.nome} ${func.sobrenome}`.toLowerCase()
       const cpfNumeros = func.cpf.replace(/\D/g, "")
+      const cpfFormatado = func.cpf.toLowerCase()
 
-      // Busca por nome ou CPF
-      return nomeCompleto.includes(queryText) || cpfNumeros.includes(query)
+      // Busca por nome (ignorando maiusculas/minusculas)
+      const matchNome = nomeCompleto.includes(queryText)
+      
+      // Busca por CPF (tanto formatado quanto apenas numeros)
+      const matchCpfNumeros = queryDigits.length > 0 && cpfNumeros.includes(queryDigits)
+      const matchCpfFormatado = cpfFormatado.includes(queryText)
+
+      return matchNome || matchCpfNumeros || matchCpfFormatado
     })
   }, [funcionarios, searchQuery])
 
@@ -249,27 +256,31 @@ export default function FuncionariosPage() {
                   <TableHead className="w-24">Acoes</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
-                {filteredFuncionarios.map((func) => (
-                  <TableRow key={func.id}>
-                    <TableCell className="font-medium">
-                      {func.nome} {func.sobrenome}
-                    </TableCell>
-                    <TableCell>{formatarCPF(func.cpf)}</TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                        onClick={() => setFuncionarioToRemove(func)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
             </Table>
+            <div className="max-h-[280px] overflow-y-auto">
+              <Table>
+                <TableBody>
+                  {filteredFuncionarios.map((func) => (
+                    <TableRow key={func.id}>
+                      <TableCell className="font-medium">
+                        {func.nome} {func.sobrenome}
+                      </TableCell>
+                      <TableCell>{formatarCPF(func.cpf)}</TableCell>
+                      <TableCell className="w-24">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                          onClick={() => setFuncionarioToRemove(func)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       ) : funcionarios.length === 0 ? (
