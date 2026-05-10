@@ -377,14 +377,14 @@ export default function Dashboard() {
               className="cursor-pointer transition-all hover:border-primary hover:shadow-md"
               onClick={() => setViewMode("pendentes")}
             >
-              <CardHeader className="flex flex-row items-center justify-between pb-1 pt-3 lg:pb-1 lg:pt-2">
+              <CardHeader className="flex flex-row items-center justify-between pb-1">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Pagamentos Pendentes
                 </CardTitle>
-                <CreditCard className="h-4 w-4 text-amber-600" />
+                <CreditCard className="h-5 w-5 text-amber-600" />
               </CardHeader>
-              <CardContent className="pb-3 lg:pb-2">
-                <p className="text-2xl font-bold lg:text-xl">{pagamentosPendentes}</p>
+              <CardContent>
+                <p className="text-3xl font-bold">{pagamentosPendentes}</p>
               </CardContent>
             </Card>
 
@@ -392,14 +392,14 @@ export default function Dashboard() {
               className="cursor-pointer transition-all hover:border-primary hover:shadow-md"
               onClick={() => setViewMode("rejeitados")}
             >
-              <CardHeader className="flex flex-row items-center justify-between pb-1 pt-3 lg:pb-1 lg:pt-2">
+              <CardHeader className="flex flex-row items-center justify-between pb-1">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Fretes Rejeitados
                 </CardTitle>
-                <AlertTriangle className="h-4 w-4 text-red-600" />
+                <AlertTriangle className="h-5 w-5 text-red-600" />
               </CardHeader>
-              <CardContent className="pb-3 lg:pb-2">
-                <p className="text-2xl font-bold lg:text-xl">{fretesRejeitados}</p>
+              <CardContent>
+                <p className="text-3xl font-bold">{fretesRejeitados}</p>
               </CardContent>
             </Card>
 
@@ -407,14 +407,14 @@ export default function Dashboard() {
               className="cursor-pointer transition-all hover:border-primary hover:shadow-md"
               onClick={() => setViewMode("falha_sefaz")}
             >
-              <CardHeader className="flex flex-row items-center justify-between pb-1 pt-3 lg:pb-1 lg:pt-2">
+              <CardHeader className="flex flex-row items-center justify-between pb-1">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Falha no SEFAZ
                 </CardTitle>
-                <WifiOff className="h-4 w-4 text-orange-600" />
+                <WifiOff className="h-5 w-5 text-orange-600" />
               </CardHeader>
-              <CardContent className="pb-3 lg:pb-2">
-                <p className="text-2xl font-bold lg:text-xl">{falhaSefaz}</p>
+              <CardContent>
+                <p className="text-3xl font-bold">{falhaSefaz}</p>
               </CardContent>
             </Card>
           </div>
@@ -425,15 +425,15 @@ export default function Dashboard() {
             <div className="grid gap-3 lg:grid-cols-3 lg:flex-1 lg:min-h-0">
               {/* Card Grande - Grafico (lado esquerdo, ocupa 2 colunas em lg) */}
               <Card className="lg:col-span-2 lg:flex lg:flex-col lg:min-h-0">
-                <CardHeader className="flex flex-row items-center justify-between pb-1 pt-3 lg:pb-1 lg:pt-2">
-                  <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                    <TrendingUp className="h-4 w-4 text-primary" />
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="flex items-center gap-2 text-base font-medium">
+                    <TrendingUp className="h-5 w-5 text-primary" />
                     Fretes Processados No Mes
                   </CardTitle>
-                  <span className="text-xl font-bold">{totalFretesMes}</span>
+                  <span className="text-2xl font-bold">{totalFretesMes}</span>
                 </CardHeader>
-                <CardContent className="flex-1 pb-3 lg:pb-2 lg:min-h-0">
-                  <div className="h-40 lg:h-full lg:min-h-[120px] lg:max-h-[180px]">
+                <CardContent className="flex-1 lg:min-h-0">
+                  <div className="h-44 lg:h-full lg:min-h-[140px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={dadosGrafico}>
                         <XAxis
@@ -477,38 +477,38 @@ export default function Dashboard() {
               </Card>
 
               {/* Cards Empilhados (lado direito) */}
-              <div className="flex flex-col gap-3 lg:gap-2">
+              <div className="flex flex-col gap-3">
                 {/* Tempo Poupado */}
-                <Card className="flex-1">
-                  <CardHeader className="flex flex-row items-center justify-between pb-1 pt-3 lg:pb-0 lg:pt-2">
+                <Card className="flex-1 flex flex-col justify-center">
+                  <CardHeader className="flex flex-row items-center justify-between pb-1">
                     <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                      <Timer className="h-4 w-4 text-emerald-600" />
+                      <Timer className="h-5 w-5 text-emerald-600" />
                       Tempo Poupado
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="pb-3 lg:pb-2">
-                    <p className="text-2xl font-bold text-emerald-600 lg:text-xl">
+                  <CardContent>
+                    <p className="text-2xl font-bold text-emerald-600">
                       {horasPoupadas}h {minutosPoupados.toString().padStart(2, "0")}min
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {totalFretesProcessados} fretes processados
                     </p>
                   </CardContent>
                 </Card>
 
                 {/* Franquia do Plano */}
-                <Card className="flex-1">
-                  <CardHeader className="flex flex-row items-center justify-between pb-1 pt-3 lg:pb-0 lg:pt-2">
+                <Card className="flex-1 flex flex-col justify-center">
+                  <CardHeader className="flex flex-row items-center justify-between pb-1">
                     <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                      <Gauge className="h-4 w-4 text-blue-600" />
+                      <Gauge className="h-5 w-5 text-blue-600" />
                       Franquia do Plano
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="pb-3 lg:pb-2">
-                    <p className="text-2xl font-bold text-blue-600 lg:text-xl">
+                  <CardContent>
+                    <p className="text-2xl font-bold text-blue-600">
                       {MOCK_PLANO.fretesDisponiveis}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       Uso: {MOCK_PLANO.fretesUsados}/{MOCK_PLANO.franquiaTotal}
                     </p>
                   </CardContent>
