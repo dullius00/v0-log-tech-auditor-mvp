@@ -89,7 +89,7 @@ export default function DashboardLayout({
             <span className="font-semibold">LogTech Auditor</span>
           </div>
         </header>
-        <main className="flex-1 overflow-auto p-6">{children}</main>
+        <main className="h-[calc(100vh-3.5rem)] overflow-hidden p-4 lg:h-screen lg:p-5">{children}</main>
       </SidebarInset>
     </SidebarProvider>
   )
