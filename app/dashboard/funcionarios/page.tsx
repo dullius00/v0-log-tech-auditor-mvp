@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { Plus, Trash2, Sparkles, Users, Search } from "lucide-react"
+import { Plus, Trash2, Sparkles, Users, Search, Pencil, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -68,7 +68,15 @@ export default function FuncionariosPage() {
 
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [funcionarioToRemove, setFuncionarioToRemove] = useState<Funcionario | null>(null)
+  const [funcionarioToEdit, setFuncionarioToEdit] = useState<Funcionario | null>(null)
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
+  
+  // Estado de ordenação
+  type SortField = "nome" | "cpf" | null
+  type SortDirection = "asc" | "desc"
+  const [sortField, setSortField] = useState<SortField>(null)
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc")
 
   // Form state
   const [nome, setNome] = useState("")
@@ -76,29 +84,80 @@ export default function FuncionariosPage() {
   const [cpf, setCpf] = useState("")
   const [senha, setSenha] = useState("")
   const [aceiteResponsabilidade, setAceiteResponsabilidade] = useState(false)
+  
+  // Edit form state
+  const [editNome, setEditNome] = useState("")
+  const [editSobrenome, setEditSobrenome] = useState("")
+  const [editCpf, setEditCpf] = useState("")
 
-  // Filtrar funcionarios por nome ou CPF
+  // Filtrar e ordenar funcionarios
   const filteredFuncionarios = useMemo(() => {
-    if (!searchQuery.trim()) return funcionarios
+    let result = [...funcionarios]
+    
+    // Filtrar por nome ou CPF
+    if (searchQuery.trim()) {
+      const queryText = searchQuery.toLowerCase().trim()
+      const queryDigits = searchQuery.replace(/\D/g, "")
 
-    const queryText = searchQuery.toLowerCase().trim()
-    const queryDigits = searchQuery.replace(/\D/g, "")
+      result = result.filter((func) => {
+        const nomeCompleto = `${func.nome} ${func.sobrenome}`.toLowerCase()
+        const cpfNumeros = func.cpf.replace(/\D/g, "")
+        const cpfFormatado = func.cpf.toLowerCase()
 
-    return funcionarios.filter((func) => {
-      const nomeCompleto = `${func.nome} ${func.sobrenome}`.toLowerCase()
-      const cpfNumeros = func.cpf.replace(/\D/g, "")
-      const cpfFormatado = func.cpf.toLowerCase()
+        // Busca por nome (ignorando maiusculas/minusculas)
+        const matchNome = nomeCompleto.includes(queryText)
+        
+        // Busca por CPF (tanto formatado quanto apenas numeros)
+        const matchCpfNumeros = queryDigits.length > 0 && cpfNumeros.includes(queryDigits)
+        const matchCpfFormatado = cpfFormatado.includes(queryText)
 
-      // Busca por nome (ignorando maiusculas/minusculas)
-      const matchNome = nomeCompleto.includes(queryText)
-      
-      // Busca por CPF (tanto formatado quanto apenas numeros)
-      const matchCpfNumeros = queryDigits.length > 0 && cpfNumeros.includes(queryDigits)
-      const matchCpfFormatado = cpfFormatado.includes(queryText)
-
-      return matchNome || matchCpfNumeros || matchCpfFormatado
-    })
-  }, [funcionarios, searchQuery])
+        return matchNome || matchCpfNumeros || matchCpfFormatado
+      })
+    }
+    
+    // Ordenar
+    if (sortField) {
+      result.sort((a, b) => {
+        let valueA: string
+        let valueB: string
+        
+        if (sortField === "nome") {
+          valueA = `${a.nome} ${a.sobrenome}`.toLowerCase()
+          valueB = `${b.nome} ${b.sobrenome}`.toLowerCase()
+        } else {
+          valueA = a.cpf.replace(/\D/g, "")
+          valueB = b.cpf.replace(/\D/g, "")
+        }
+        
+        const comparison = valueA.localeCompare(valueB)
+        return sortDirection === "asc" ? comparison : -comparison
+      })
+    }
+    
+    return result
+  }, [funcionarios, searchQuery, sortField, sortDirection])
+  
+  // Função para alternar ordenação
+  const handleSort = (field: "nome" | "cpf") => {
+    if (sortField === field) {
+      // Se já está ordenando por este campo, alterna direção
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc")
+    } else {
+      // Se é um novo campo, inicia com ascendente
+      setSortField(field)
+      setSortDirection("asc")
+    }
+  }
+  
+  // Ícone de ordenação para o header
+  const SortIcon = ({ field }: { field: "nome" | "cpf" }) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="ml-2 h-4 w-4" />
+    }
+    return sortDirection === "asc" 
+      ? <ArrowUp className="ml-2 h-4 w-4" /> 
+      : <ArrowDown className="ml-2 h-4 w-4" />
+  }
 
   const gerarDadosAleatorios = () => {
     setNome(gerarNome())
@@ -136,6 +195,26 @@ export default function FuncionariosPage() {
         description: `${funcionarioToRemove.nome} ${funcionarioToRemove.sobrenome} foi removido do sistema.`,
       })
       setFuncionarioToRemove(null)
+    }
+  }
+  
+  // Abrir modal de edição
+  const handleOpenEdit = (func: Funcionario) => {
+    setFuncionarioToEdit(func)
+    setEditNome(func.nome)
+    setEditSobrenome(func.sobrenome)
+    setEditCpf(formatarCPF(func.cpf))
+    setIsEditDialogOpen(true)
+  }
+  
+  // Apenas feedback visual - sem persistencia real
+  const handleEditar = () => {
+    if (funcionarioToEdit) {
+      toast.success("Funcionario atualizado!", {
+        description: `${editNome} ${editSobrenome} foi atualizado com sucesso.`,
+      })
+      setIsEditDialogOpen(false)
+      setFuncionarioToEdit(null)
     }
   }
 
@@ -251,9 +330,25 @@ export default function FuncionariosPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>CPF</TableHead>
-                  <TableHead className="w-24">Acoes</TableHead>
+                  <TableHead>
+                    <button
+                      onClick={() => handleSort("nome")}
+                      className="flex items-center hover:text-foreground transition-colors"
+                    >
+                      Nome
+                      <SortIcon field="nome" />
+                    </button>
+                  </TableHead>
+                  <TableHead>
+                    <button
+                      onClick={() => handleSort("cpf")}
+                      className="flex items-center hover:text-foreground transition-colors"
+                    >
+                      CPF
+                      <SortIcon field="cpf" />
+                    </button>
+                  </TableHead>
+                  <TableHead className="w-28">Acoes</TableHead>
                 </TableRow>
               </TableHeader>
             </Table>
@@ -266,15 +361,25 @@ export default function FuncionariosPage() {
                         {func.nome} {func.sobrenome}
                       </TableCell>
                       <TableCell>{formatarCPF(func.cpf)}</TableCell>
-                      <TableCell className="w-24">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                          onClick={() => setFuncionarioToRemove(func)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                      <TableCell className="w-28">
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                            onClick={() => handleOpenEdit(func)}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                            onClick={() => setFuncionarioToRemove(func)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -308,6 +413,57 @@ export default function FuncionariosPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Edit Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Editar Funcionario</DialogTitle>
+            <DialogDescription>
+              Atualize as informacoes do funcionario.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Nome</Label>
+                <Input
+                  placeholder="Nome"
+                  value={editNome}
+                  onChange={(e) => setEditNome(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Sobrenome</Label>
+                <Input
+                  placeholder="Sobrenome"
+                  value={editSobrenome}
+                  onChange={(e) => setEditSobrenome(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>CPF</Label>
+              <Input
+                placeholder="000.000.000-00"
+                value={editCpf}
+                onChange={(e) => setEditCpf(aplicarMascaraCPF(e.target.value))}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleEditar}
+              disabled={!editNome || !editSobrenome || !editCpf}
+            >
+              Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Remove Confirmation */}
       <AlertDialog
