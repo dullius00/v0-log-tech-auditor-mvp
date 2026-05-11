@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import {
   CreditCard,
   AlertTriangle,
@@ -12,11 +12,22 @@ import {
   Gauge,
   SearchX,
   Loader2,
+  Search,
+  Filter,
+  Calendar,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -81,6 +92,10 @@ export default function Dashboard() {
   // Estados para bulk actions
   const [selectedFretes, setSelectedFretes] = useState<Set<string>>(new Set())
   const [loadingFretes, setLoadingFretes] = useState<Set<string>>(new Set())
+  
+  // Estados para busca nas telas filtradas
+  const [searchQuery, setSearchQuery] = useState("")
+  const [dateFilter, setDateFilter] = useState("")
 
   // Dados mock estaticos
   const { pagamentosPendentes, fretesRejeitados, falhaSefaz } = MOCK_DASHBOARD_STATS
@@ -163,18 +178,59 @@ export default function Dashboard() {
     })
   }
 
-  const getFilteredFretes = () => {
+  // Total de fretes por categoria (sem filtros de busca)
+  const getTotalFretesByView = useMemo(() => {
     switch (viewMode) {
       case "pendentes":
-        return MOCK_FRETES.filter((f) => f.status === "pagamento_pendente")
+        return MOCK_FRETES.filter((f) => f.status === "pagamento_pendente").length
       case "rejeitados":
-        return MOCK_FRETES.filter((f) => f.status === "rejeitado_recebedor")
+        return MOCK_FRETES.filter((f) => f.status === "rejeitado_recebedor").length
       case "falha_sefaz":
-        return MOCK_FRETES.filter((f) => f.status === "falha_sefaz")
+        return MOCK_FRETES.filter((f) => f.status === "falha_sefaz").length
+      default:
+        return 0
+    }
+  }, [viewMode])
+
+  const getFilteredFretes = useMemo(() => {
+    let baseFretes: typeof MOCK_FRETES = []
+    
+    switch (viewMode) {
+      case "pendentes":
+        baseFretes = MOCK_FRETES.filter((f) => f.status === "pagamento_pendente")
+        break
+      case "rejeitados":
+        baseFretes = MOCK_FRETES.filter((f) => f.status === "rejeitado_recebedor")
+        break
+      case "falha_sefaz":
+        baseFretes = MOCK_FRETES.filter((f) => f.status === "falha_sefaz")
+        break
       default:
         return []
     }
-  }
+    
+    return baseFretes.filter((frete) => {
+      // Filter by search query (chave de acesso ou transportadora)
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase().trim()
+        const matchChave = frete.chaveAcesso.toLowerCase().includes(query)
+        const matchTransportadora = frete.transportadora.toLowerCase().includes(query)
+        if (!matchChave && !matchTransportadora) {
+          return false
+        }
+      }
+
+      // Filter by date
+      if (dateFilter) {
+        const freteDate = new Date(frete.dataEmissao).toISOString().split("T")[0]
+        if (freteDate !== dateFilter) {
+          return false
+        }
+      }
+
+      return true
+    })
+  }, [viewMode, searchQuery, dateFilter])
 
   // Toggle selecao individual
   const toggleFreteSelection = (freteId: string) => {
@@ -191,7 +247,7 @@ export default function Dashboard() {
 
   // Toggle selecao de todos
   const toggleSelectAll = () => {
-    const filteredFretes = getFilteredFretes()
+    const filteredFretes = getFilteredFretes
     if (selectedFretes.size === filteredFretes.length) {
       setSelectedFretes(new Set())
     } else {
@@ -336,7 +392,7 @@ export default function Dashboard() {
           <p className="text-sm text-muted-foreground">
             {viewMode === "overview"
               ? "Acompanhe os fretes e pagamentos"
-              : `${getFilteredFretes().length} frete(s)`}
+              : `${getFilteredFretes.length} de ${getTotalFretesByView} frete(s)`}
           </p>
         </div>
 
@@ -362,6 +418,8 @@ export default function Dashboard() {
           <Button variant="outline" onClick={() => {
             setViewMode("overview")
             setSelectedFretes(new Set())
+            setSearchQuery("")
+            setDateFilter("")
           }}>
             Voltar
           </Button>
@@ -378,7 +436,7 @@ export default function Dashboard() {
               onClick={() => setViewMode("pendentes")}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
+                <CardTitle className="text-base font-medium text-muted-foreground">
                   Pagamentos Pendentes
                 </CardTitle>
                 <CreditCard className="h-5 w-5 text-amber-600" />
@@ -393,7 +451,7 @@ export default function Dashboard() {
               onClick={() => setViewMode("rejeitados")}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
+                <CardTitle className="text-base font-medium text-muted-foreground">
                   Fretes Rejeitados
                 </CardTitle>
                 <AlertTriangle className="h-5 w-5 text-red-600" />
@@ -408,7 +466,7 @@ export default function Dashboard() {
               onClick={() => setViewMode("falha_sefaz")}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
+                <CardTitle className="text-base font-medium text-muted-foreground">
                   Falha no SEFAZ
                 </CardTitle>
                 <WifiOff className="h-5 w-5 text-orange-600" />
@@ -436,18 +494,20 @@ export default function Dashboard() {
                   <div className="h-44 lg:h-full lg:min-h-[140px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={dadosGrafico}>
-                        <XAxis
-                          dataKey="dia"
-                          fontSize={12}
-                          tickLine={false}
-                          axisLine={false}
-                        />
-                        <YAxis
-                          fontSize={12}
-                          tickLine={false}
-                          axisLine={false}
-                          allowDecimals={false}
-                        />
+<XAxis
+                                          dataKey="dia"
+                                          fontSize={12}
+                                          tickLine={false}
+                                          axisLine={false}
+                                          label={{ value: "Dia", position: "insideBottom", offset: -5, fontSize: 12 }}
+                                        />
+                                        <YAxis
+                                          fontSize={12}
+                                          tickLine={false}
+                                          axisLine={false}
+                                          allowDecimals={false}
+                                          label={{ value: "Fretes", angle: -90, position: "insideLeft", fontSize: 12 }}
+                                        />
                         <Tooltip
                           content={({ active, payload }) => {
                             if (active && payload && payload.length) {
@@ -481,16 +541,16 @@ export default function Dashboard() {
                 {/* Tempo Poupado */}
                 <Card className="flex-1 flex flex-col justify-center">
                   <CardHeader className="flex flex-row items-center justify-between pb-1">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                    <CardTitle className="flex items-center gap-2 text-base font-medium">
                       <Timer className="h-5 w-5 text-emerald-600" />
                       Tempo Poupado
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-2xl font-bold text-emerald-600">
+                    <p className="text-3xl font-bold text-emerald-600">
                       {horasPoupadas}h {minutosPoupados.toString().padStart(2, "0")}min
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-base text-muted-foreground">
                       {totalFretesProcessados} fretes processados
                     </p>
                   </CardContent>
@@ -499,16 +559,16 @@ export default function Dashboard() {
                 {/* Franquia do Plano */}
                 <Card className="flex-1 flex flex-col justify-center">
                   <CardHeader className="flex flex-row items-center justify-between pb-1">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                    <CardTitle className="flex items-center gap-2 text-base font-medium">
                       <Gauge className="h-5 w-5 text-blue-600" />
                       Franquia do Plano
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-2xl font-bold text-blue-600">
+                    <p className="text-3xl font-bold text-blue-600">
                       {MOCK_PLANO.fretesDisponiveis}
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-base text-muted-foreground">
                       Uso: {MOCK_PLANO.fretesUsados}/{MOCK_PLANO.franquiaTotal}
                     </p>
                   </CardContent>
@@ -534,13 +594,48 @@ export default function Dashboard() {
 
       {/* Filtered View */}
       {viewMode !== "overview" && (
-        <>
+        <div className="flex flex-1 flex-col min-h-0">
+          {/* Search Filters */}
+          <Card className="mb-4 shrink-0">
+            <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:flex-wrap">
+              <div className="relative flex-1 sm:min-w-[200px]">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Buscar por Chave ou Transportadora..."
+                  className="pl-9"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <div className="relative w-full sm:w-44">
+                <Calendar className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="date"
+                  className="pl-9"
+                  value={dateFilter}
+                  onChange={(e) => setDateFilter(e.target.value)}
+                />
+              </div>
+              {(searchQuery || dateFilter) && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSearchQuery("")
+                    setDateFilter("")
+                  }}
+                >
+                  Limpar Filtros
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Bulk Actions Bar - apenas para pagamentos pendentes */}
-          {viewMode === "pendentes" && getFilteredFretes().length > 0 && (
-            <div className="mb-4 flex items-center justify-between rounded-lg border bg-muted/50 p-3">
+          {viewMode === "pendentes" && getFilteredFretes.length > 0 && (
+            <div className="mb-4 flex shrink-0 items-center justify-between rounded-lg border bg-muted/50 p-3">
               <div className="flex items-center gap-3">
                 <Checkbox
-                  checked={selectedFretes.size === getFilteredFretes().length && selectedFretes.size > 0}
+                  checked={selectedFretes.size === getFilteredFretes.length && selectedFretes.size > 0}
                   onCheckedChange={toggleSelectAll}
                 />
                 <span className="text-sm text-muted-foreground">
@@ -561,29 +656,34 @@ export default function Dashboard() {
             </div>
           )}
 
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {getFilteredFretes().map((frete) => (
-              <FreteCard
-                key={frete.id}
-                frete={frete}
-                showCheckbox={viewMode === "pendentes"}
-              />
-            ))}
-            {getFilteredFretes().length === 0 && (
-              <Card className="md:col-span-2 lg:col-span-3">
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                    <SearchX className="h-8 w-8 text-muted-foreground" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-muted-foreground">Nenhum frete encontrado</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Nao ha fretes nesta categoria no momento.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
+          {/* Scrollable Cards List */}
+          <div className="flex-1 overflow-y-auto min-h-0">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 pb-4">
+              {getFilteredFretes.map((frete) => (
+                <FreteCard
+                  key={frete.id}
+                  frete={frete}
+                  showCheckbox={viewMode === "pendentes"}
+                />
+              ))}
+              {getFilteredFretes.length === 0 && (
+                <Card className="md:col-span-2 lg:col-span-3">
+                  <CardContent className="flex flex-col items-center justify-center py-12">
+                    <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+                      <SearchX className="h-8 w-8 text-muted-foreground" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-muted-foreground">Nenhum frete encontrado</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {searchQuery || dateFilter 
+                        ? "Tente ajustar os filtros de busca."
+                        : "Nao ha fretes nesta categoria no momento."}
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           </div>
-        </>
+        </div>
       )}
 
       {/* Bulk Payment Confirmation Dialog */}
