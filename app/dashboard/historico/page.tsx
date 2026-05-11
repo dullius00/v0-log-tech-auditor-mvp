@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { Search, Truck, Filter, Calendar } from "lucide-react"
+import { Search, Truck, Filter, Calendar, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -52,9 +52,15 @@ export default function FretesPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<FreteStatus | "all">("all")
   const [dateFilter, setDateFilter] = useState("")
+  
+  // Estado de ordenação
+  type SortField = "placa" | "transportadora" | "chave" | "dataEmissao" | "valor" | "status" | "recebedor" | "dataRecebimento" | null
+  type SortDirection = "asc" | "desc"
+  const [sortField, setSortField] = useState<SortField>(null)
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc")
 
   const filteredFretes = useMemo(() => {
-    return fretes.filter((frete) => {
+    let result = fretes.filter((frete) => {
       // Filter by search query (chave de acesso ou transportadora)
       if (searchQuery) {
         const query = searchQuery.toLowerCase().trim()
@@ -80,7 +86,69 @@ export default function FretesPage() {
 
       return true
     })
-  }, [fretes, searchQuery, statusFilter, dateFilter])
+    
+    // Ordenar
+    if (sortField) {
+      result = [...result].sort((a, b) => {
+        let comparison = 0
+        
+        switch (sortField) {
+          case "placa":
+            comparison = a.placaVeiculo.localeCompare(b.placaVeiculo)
+            break
+          case "transportadora":
+            comparison = a.transportadora.localeCompare(b.transportadora)
+            break
+          case "chave":
+            comparison = a.chaveAcesso.localeCompare(b.chaveAcesso)
+            break
+          case "dataEmissao":
+            comparison = new Date(a.dataEmissao).getTime() - new Date(b.dataEmissao).getTime()
+            break
+          case "valor":
+            comparison = a.valor - b.valor
+            break
+          case "status":
+            comparison = statusLabels[a.status].localeCompare(statusLabels[b.status])
+            break
+          case "recebedor":
+            const recebedorA = a.recebidoPor || ""
+            const recebedorB = b.recebidoPor || ""
+            comparison = recebedorA.localeCompare(recebedorB)
+            break
+          case "dataRecebimento":
+            const dataA = a.recebidoEm ? new Date(a.recebidoEm).getTime() : 0
+            const dataB = b.recebidoEm ? new Date(b.recebidoEm).getTime() : 0
+            comparison = dataA - dataB
+            break
+        }
+        
+        return sortDirection === "asc" ? comparison : -comparison
+      })
+    }
+    
+    return result
+  }, [fretes, searchQuery, statusFilter, dateFilter, sortField, sortDirection])
+  
+  // Função para alternar ordenação
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc")
+    } else {
+      setSortField(field)
+      setSortDirection("asc")
+    }
+  }
+  
+  // Componente de ícone de ordenação
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="ml-1 h-3 w-3" />
+    }
+    return sortDirection === "asc" 
+      ? <ArrowUp className="ml-1 h-3 w-3" /> 
+      : <ArrowDown className="ml-1 h-3 w-3" />
+  }
 
   return (
     <div>
@@ -155,13 +223,78 @@ export default function FretesPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Placa</TableHead>
-                    <TableHead>Transportadora</TableHead>
-                    <TableHead>Chave</TableHead>
-                    <TableHead>Data Emissao</TableHead>
-                    <TableHead>Valor</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Log</TableHead>
+                    <TableHead className="w-[120px]">
+                      <button
+                        onClick={() => handleSort("placa")}
+                        className="flex items-center hover:text-foreground transition-colors"
+                      >
+                        Placa
+                        <SortIcon field="placa" />
+                      </button>
+                    </TableHead>
+                    <TableHead className="w-[160px]">
+                      <button
+                        onClick={() => handleSort("transportadora")}
+                        className="flex items-center hover:text-foreground transition-colors"
+                      >
+                        Transportadora
+                        <SortIcon field="transportadora" />
+                      </button>
+                    </TableHead>
+                    <TableHead className="w-[100px]">
+                      <button
+                        onClick={() => handleSort("chave")}
+                        className="flex items-center hover:text-foreground transition-colors"
+                      >
+                        Chave
+                        <SortIcon field="chave" />
+                      </button>
+                    </TableHead>
+                    <TableHead className="w-[120px]">
+                      <button
+                        onClick={() => handleSort("dataEmissao")}
+                        className="flex items-center hover:text-foreground transition-colors"
+                      >
+                        Data Emissao
+                        <SortIcon field="dataEmissao" />
+                      </button>
+                    </TableHead>
+                    <TableHead className="w-[100px]">
+                      <button
+                        onClick={() => handleSort("valor")}
+                        className="flex items-center hover:text-foreground transition-colors"
+                      >
+                        Valor
+                        <SortIcon field="valor" />
+                      </button>
+                    </TableHead>
+                    <TableHead className="w-[160px]">
+                      <button
+                        onClick={() => handleSort("status")}
+                        className="flex items-center hover:text-foreground transition-colors"
+                      >
+                        Status
+                        <SortIcon field="status" />
+                      </button>
+                    </TableHead>
+                    <TableHead className="w-[140px]">
+                      <button
+                        onClick={() => handleSort("recebedor")}
+                        className="flex items-center hover:text-foreground transition-colors"
+                      >
+                        Recebedor
+                        <SortIcon field="recebedor" />
+                      </button>
+                    </TableHead>
+                    <TableHead className="w-[150px]">
+                      <button
+                        onClick={() => handleSort("dataRecebimento")}
+                        className="flex items-center hover:text-foreground transition-colors"
+                      >
+                        Data Recebimento
+                        <SortIcon field="dataRecebimento" />
+                      </button>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
               </Table>
@@ -171,7 +304,7 @@ export default function FretesPage() {
                     {filteredFretes.map((frete) => {
                       return (
                         <TableRow key={frete.id}>
-                          <TableCell>
+                          <TableCell className="w-[120px]">
                             <div className="flex items-center gap-2">
                               <div className="flex h-8 w-8 items-center justify-center rounded bg-muted">
                                 <Truck className="h-4 w-4" />
@@ -179,30 +312,27 @@ export default function FretesPage() {
                               <span className="font-medium">{frete.placaVeiculo}</span>
                             </div>
                           </TableCell>
-                          <TableCell className="max-w-32 truncate">
+                          <TableCell className="w-[160px] truncate">
                             {frete.transportadora}
                           </TableCell>
-                          <TableCell className="font-mono">
+                          <TableCell className="w-[100px] font-mono">
                             ...
                             <strong>{frete.chaveAcesso.slice(-6)}</strong>
                           </TableCell>
-                          <TableCell>{formatarData(frete.dataEmissao)}</TableCell>
-                          <TableCell className="font-medium">
+                          <TableCell className="w-[120px]">{formatarData(frete.dataEmissao)}</TableCell>
+                          <TableCell className="w-[100px] font-medium">
                             {formatarValor(frete.valor)}
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="w-[160px]">
                             <Badge className={statusColors[frete.status]}>
                               {statusLabels[frete.status]}
                             </Badge>
                           </TableCell>
-                          <TableCell className="max-w-48 text-sm text-muted-foreground">
-                            {frete.recebidoPor && frete.recebidoEm && (
-                              <span>
-                                Recebido por: {frete.recebidoPor} em{" "}
-                                {formatarDataHora(frete.recebidoEm)}
-                              </span>
-                            )}
-                            {!frete.recebidoPor && <span>-</span>}
+                          <TableCell className="w-[140px] text-sm">
+                            {frete.recebidoPor || "-"}
+                          </TableCell>
+                          <TableCell className="w-[150px] text-sm text-muted-foreground">
+                            {frete.recebidoEm ? formatarDataHora(frete.recebidoEm) : "-"}
                           </TableCell>
                         </TableRow>
                       )
