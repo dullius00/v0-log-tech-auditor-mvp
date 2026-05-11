@@ -553,7 +553,6 @@ export default function RecebedorHome() {
             <DialogHeader>
               <DialogTitle>Descrever Problema</DialogTitle>
             </DialogHeader>
-            </DialogHeader>
             <div className="space-y-4">
               {/* Smart Tags dinamicas por categoria */}
               {selectedTipoErro && (
