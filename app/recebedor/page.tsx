@@ -57,8 +57,7 @@ const tiposErro = [
 const smartTagsByCategory: Record<TipoErro, string[]> = {
   peso_quantidade: [
     "Peso abaixo do declarado",
-    "Falta de volume (caixas, paletes, cestos)",
-    "Falta de itens internos",
+    "Falta de itens",
     "Produto trocado/divergente",
   ],
   dano_fisico: [
@@ -559,12 +558,10 @@ export default function RecebedorHome() {
 
         {/* Error Details Dialog with Quick Tags */}
         <Dialog open={showErrorDetailsDialog} onOpenChange={setShowErrorDetailsDialog}>
-          <DialogContent className="top-[30%] translate-y-0 sm:top-[50%] sm:-translate-y-1/2">
+          <DialogContent overlayClassName="items-start pt-4 sm:items-center sm:pt-0">
             <DialogHeader>
               <DialogTitle>Descrever Problema</DialogTitle>
-              <DialogDescription>
-                Forneca detalhes sobre o problema encontrado.
-              </DialogDescription>
+            </DialogHeader>
             </DialogHeader>
             <div className="space-y-4">
               {/* Smart Tags dinamicas por categoria */}
