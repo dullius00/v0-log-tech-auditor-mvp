@@ -22,6 +22,7 @@ import {
   SidebarProvider,
   SidebarInset,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar"
 
 const menuItems = [
@@ -32,56 +33,74 @@ const menuItems = [
   { title: "Configuracoes", icon: Settings, href: "/dashboard/configuracoes" },
 ]
 
+function SidebarNav() {
+  const router = useRouter()
+  const pathname = usePathname()
+  const { isMobile, setOpenMobile } = useSidebar()
+
+  const handleNavigation = (href: string) => {
+    router.push(href)
+    // Fecha o menu no mobile apos selecionar uma opcao
+    if (isMobile) {
+      setOpenMobile(false)
+    }
+  }
+
+  const handleLogout = () => {
+    if (isMobile) {
+      setOpenMobile(false)
+    }
+    router.push("/")
+  }
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="border-b p-4">
+        <div className="flex items-center gap-2">
+          <Truck className="h-6 w-6" />
+          <span className="font-bold">LogTech Auditor</span>
+        </div>
+        <p className="text-xs text-muted-foreground">Painel Administrativo</p>
+      </SidebarHeader>
+      <SidebarContent className="p-2">
+        <SidebarMenu>
+          {menuItems.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname === item.href}
+              >
+                <button onClick={() => handleNavigation(item.href)}>
+                  <item.icon className="h-4 w-4" />
+                  <span>{item.title}</span>
+                </button>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarContent>
+      <SidebarFooter className="border-t p-2">
+        <Button
+          variant="ghost"
+          className="w-full justify-start gap-2"
+          onClick={handleLogout}
+        >
+          <LogOut className="h-4 w-4" />
+          Sair
+        </Button>
+      </SidebarFooter>
+    </Sidebar>
+  )
+}
+
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const router = useRouter()
-  const pathname = usePathname()
-
-  const handleLogout = () => {
-    router.push("/")
-  }
-
   return (
     <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader className="border-b p-4">
-          <div className="flex items-center gap-2">
-            <Truck className="h-6 w-6" />
-            <span className="font-bold">LogTech Auditor</span>
-          </div>
-          <p className="text-xs text-muted-foreground">Painel Administrativo</p>
-        </SidebarHeader>
-        <SidebarContent className="p-2">
-          <SidebarMenu>
-            {menuItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname === item.href}
-                >
-                  <button onClick={() => router.push(item.href)}>
-                    <item.icon className="h-4 w-4" />
-                    <span>{item.title}</span>
-                  </button>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarContent>
-        <SidebarFooter className="border-t p-2">
-          <Button
-            variant="ghost"
-            className="w-full justify-start gap-2"
-            onClick={handleLogout}
-          >
-            <LogOut className="h-4 w-4" />
-            Sair
-          </Button>
-        </SidebarFooter>
-      </Sidebar>
+      <SidebarNav />
       <SidebarInset>
         {/* Mobile Header with Sidebar Trigger */}
         <header className="flex h-14 items-center gap-4 border-b bg-background px-4 lg:hidden">

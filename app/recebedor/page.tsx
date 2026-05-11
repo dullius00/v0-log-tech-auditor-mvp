@@ -291,20 +291,11 @@ export default function RecebedorHome() {
               </p>
             </div>
 
-            {/* Empty State amigavel - icone cinza com texto neutro */}
+            {/* Alerta compacto de erro */}
             {showNotFound && (
-              <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed bg-muted/50 p-6">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                  <SearchX className="h-6 w-6 text-muted-foreground" />
-                </div>
-                <div className="text-center">
-                  <p className="font-medium text-muted-foreground">
-                    Nenhum frete encontrado com estes digitos
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Verifique a chave e tente novamente.
-                  </p>
-                </div>
+              <div className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-amber-100 px-3 text-amber-800">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span className="text-sm font-medium">Nenhum frete encontrado. Verifique a chave.</span>
               </div>
             )}
 
